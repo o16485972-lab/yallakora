@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import SiteShell from "@/components/SiteShell";
 import "./globals.css";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://yallaakora.vercel.app";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://yallaakora.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "yallaakora | أخبار ومباريات ونتائج كرة القدم", template: "%s | yallaakora" },
   description: "يالااكورة: أخبار ومباريات ونتائج كرة القدم مترجمة للعربية، بمصادر فيديو قانونية فقط.",
   manifest: "/manifest.webmanifest",

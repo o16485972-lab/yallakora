@@ -23,6 +23,7 @@ const POLL = {
 
 const VAPID = "BK9Uk4Wa1vj7poRO7kCW8xvpY9_GmyIw7IEqmPLcwIMPf2ZK8K2ZX1jrD3iinzoUg2y8uWxLTdqKuJQeG9O5nOI";
 const PUSH_API = "https://yallakora-push.yallakora.workers.dev";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "";
 
 function urlB64ToUint8Array(key: string) {
   const pad = key.length % 4 ? "=".repeat(4 - (key.length % 4)) : "";
@@ -92,7 +93,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
     setSearching(true);
     const t = window.setTimeout(async () => {
       try {
-        const r = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: ctrl.signal });
+        const r = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(query)}`, { signal: ctrl.signal });
         const j = await r.json();
         setResults(Array.isArray(j.items) ? j.items : []);
       } catch { /* ignorable */ } finally { setSearching(false); }
@@ -230,7 +231,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="footer-links">
             <a href="https://github.com/o16485972-lab/yallakora" target="_blank" rel="noopener noreferrer">GitHub ↗</a> ·
-            <a href="/api/hello">API</a>
+            <a href={`${API_BASE}/api/hello`}>API</a>
           </div>
         </div>
       </footer>

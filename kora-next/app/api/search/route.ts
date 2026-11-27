@@ -4,9 +4,15 @@ export const revalidate = 300;
 
 type SearchItem = { title: string; excerpt: string; href: string; type: "خبر" | "مباراة"; meta: string };
 
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" };
+
+export function OPTIONS() {
+  return new Response(null, { headers: CORS });
+}
+
 export async function GET(request: Request) {
   const q = (new URL(request.url).searchParams.get("q") || "").trim();
-  if (q.length < 2) return Response.json({ items: [] as SearchItem[] });
+  if (q.length < 2) return Response.json({ items: [] as SearchItem[] }, { headers: CORS });
 
   const term = q.toLocaleLowerCase("ar");
   const [news, matches] = await Promise.all([getNews(30), getMatches()]);
@@ -27,6 +33,6 @@ export async function GET(request: Request) {
 
   return Response.json(
     { items: [...newsItems, ...matchItems].slice(0, 14) },
-    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+    { headers: { ...CORS, "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
   );
 }

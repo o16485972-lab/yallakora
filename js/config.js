@@ -10,7 +10,7 @@
 
   window.KORA_CONFIG = {
     /* الرابط الرسمي للموقع — يُستخدم في canonical و Open Graph */
-    siteUrl: "https://yallakora.mooo.com",
+    siteUrl: (location.protocol + "//" + location.host) || "https://yallakora.mooo.com",
 
     /* المدن والمناطق الزمنية لتحويل توقيت المباريات تلقائياً */
     cities: [

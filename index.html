@@ -19,6 +19,23 @@
   <meta name="twitter:title" content="yallaakora | أخبار ومباريات ونتائج كرة القدم" />
   <meta name="twitter:description" content="نتائج حية وأخبار وتغطية دقيقة بدقيقة لكل البطولات العربية والعالمية." />
   <link rel="canonical" href="https://yallakora.mooo.com/" />
+  <script>
+    /* نفس البوابة على أي دومين: الروابط الرسمية بتتبع عنوان الموقع الحالي */
+    (function () {
+      var origin = location.origin;
+      function set(sel, attr, val) { var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); }
+      set('meta[property="og:image"]', "content", origin + "/icon.svg");
+      set('meta[property="og:url"]', "content", origin + "/");
+      set('link[rel="canonical"]', "href", origin + location.pathname + location.hash);
+      try {
+        var ld = document.querySelector('script[type="application/ld+json"]');
+        var data = JSON.parse(ld.textContent);
+        data.url = origin + "/";
+        if (data.publisher) data.publisher.url = origin + "/";
+        ld.textContent = JSON.stringify(data);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.svg" />

@@ -104,6 +104,11 @@ export async function translateMany(texts: string[]): Promise<string[]> {
   return out;
 }
 
+/** بعض عناوين ESPN تكرّر مقدمتها مرتين؛ نُنظّفها قبل الترجمة وبعدها */
+function dedupeLead(text: string): string {
+  return String(text || "").replace(/^(.{4,80}?)\1\s*/i, "$1 ").trim();
+}
+
 function dateKey(offset: number): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
@@ -204,10 +209,10 @@ export async function getNews(limit = 14): Promise<NewsItem[]> {
   results.forEach((r, i) => {
     if (r.status !== "fulfilled") return;
     for (const a of r.value?.articles || []) {
-      const headline = a.headline || "";
+      const headline = dedupeLead(a.headline || "");
       if (!headline || seen.has(headline)) continue;
       seen.add(headline);
-      const desc = a.description || a.subhead || "";
+      const desc = dedupeLead(a.description || a.subhead || "");
       raw.push({
         slug: `n-${a.id || raw.length + 1}`,
         title: headline,
@@ -225,14 +230,14 @@ export async function getNews(limit = 14): Promise<NewsItem[]> {
   const tr = await translateMany(strings);
   const news = raw.map((n, i) => ({
     slug: n.slug,
-    title: tr[i * 3] || n.title,
-    excerpt: tr[i * 3 + 1] || n.excerpt,
+    title: dedupeLead(tr[i * 3] || n.title),
+    excerpt: dedupeLead(tr[i * 3 + 1] || n.excerpt),
     image: n.image,
     date: n.date,
     source: n.source,
     link: n.link,
     body: [
-      tr[i * 3 + 2] || n.bodyText,
+      dedupeLead(tr[i * 3 + 2] || n.bodyText),
       "تستمر التغطية الرياضية لمتابعة هذا الخبر وما يرتبط به من تطورات، مع رصد ردود الفعل والتحليلات الفنية من مختلف الأوساط.",
       "وتشهد البطولات منافسة قوية هذا الموسم، حيث تسعى الفرق لحصد النقاط في كل جولة لتحسين موقعها في الترتيب العام.",
       "يمكنك متابعة كل المستجدات والنتائج المباشرة عبر صفحات المباريات والدوريات في يالااكورة.",

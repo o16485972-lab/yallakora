@@ -677,6 +677,7 @@ html[dir="ltr"] .more-link::before { content: "→"; }
 .brief-home ul, .brief-list { margin: 0; padding: 0 18px 0 0; display: flex; flex-direction: column; gap: 5px; }
 .brief-home li, .brief-list li { font-size: 12.5px; line-height: 1.9; color: var(--ink-2); }
 .brief-card { padding: 22px; }
+.brief-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .ai-block { margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--primary-soft); font-size: 12.5px; line-height: 1.9; color: var(--ink-2); }
 .ai-block p { margin: 6px 0 0; }
 

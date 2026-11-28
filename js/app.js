@@ -875,6 +875,54 @@
     return facts;
   }
 
+  function briefCacheKey(facts) {
+    const day = new Date().toISOString().slice(0, 10);
+    const raw = facts.join("|");
+    let h = 0;
+    for (let i = 0; i < raw.length; i++) h = ((h * 31) + raw.charCodeAt(i)) | 0;
+    return day + "_" + (h >>> 0).toString(36);
+  }
+
+  function aiBriefHTML(result) {
+    const label = result.fallback ? "ملخص محلي (بدون AI)" : "تحليل إضافي بالذكاء الاصطناعي";
+    return `<div class="ai-block"><div class="brief-head"><b>🤖 ${esc(label)}</b><small>${esc(new Date(result.at).toLocaleString("ar-EG"))}</small></div><p>${esc(result.text)}</p></div>`;
+  }
+
+  async function loadAiBrief(facts, force = false) {
+    const box = document.getElementById("aiSummary");
+    if (!box) return null;
+    const key = "brief_ai_" + briefCacheKey(facts);
+    const cached = store.get(key, null);
+    if (cached && !force) {
+      box.innerHTML = aiBriefHTML(cached);
+      return cached;
+    }
+
+    const endpoint = getAiEndpoint();
+    if (!endpoint) {
+      box.innerHTML = `<div class="ai-block"><p class="muted">اربط واجهة AI من <code>js/config.js</code> أو من صفحة <code>#/admin</code> لإضافة تحليل عربي منظّم.</p></div>`;
+      return null;
+    }
+
+    box.innerHTML = `<div class="ai-block"><p class="muted">جارٍ إعداد التحليل...</p></div>`;
+    try {
+      const r = await fetch(endpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: (CFG.ai || {}).model || "", input: facts.join("\n") })
+      });
+      const j = await r.json();
+      const text = j.summary || j.text || (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
+      if (!text) throw new Error(j.error || "no summary");
+      const result = { text: String(text), fallback: Boolean(j.fallback), at: Date.now() };
+      store.set(key, result);
+      box.innerHTML = aiBriefHTML(result);
+      return result;
+    } catch (err) {
+      box.innerHTML = `<div class="ai-block"><p class="muted">تعذّر تحميل التحليل: ${esc(err.message || "خطأ في الاتصال")}. الملخص الأساسي متاح أعلاه.</p></div>`;
+      return null;
+    }
+  }
+
   async function renderBriefPage() {
     const facts = briefFacts();
     view.innerHTML = `
@@ -884,24 +932,27 @@
       <section class="section"><div class="brief-card card">
         <div class="brief-head"><span>🤖 ملخص تلقائي</span><small>${esc(new Date().toLocaleString("ar-EG"))}</small></div>
         <ul class="brief-list">${facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+        <div class="brief-actions">
+          <button class="filter-btn" id="copyBrief">نسخ الملخص</button>
+          <button class="filter-btn" id="refreshAiBrief">تحديث التحليل</button>
+        </div>
         <div id="aiSummary"></div>
-        <p class="modal-note">هذا الملخص مبني على بيانات ESPN/TheSportsDB ولا يتدخل محرر في صياغته. عند ربط واجهة AI من <code>js/config.js</code> يُضاف ملخص تحليلي تلقائياً.</p>
+        <p class="modal-note">هذا الملخص مبني على بيانات ESPN/TheSportsDB ولا يتدخل محرر في صياغته. التحليل الإضافي يُخزّن مؤقتاً في المتصفح لتقليل استهلاك الواجهة.</p>
       </div></section>
       <section class="section">${sectionHead("أخبار اليوم", "#/news")}<div class="news-grid">${D.news.slice(0, 4).map(newsCard).join("")}</div></section>
       ${adSlotHTML()}`;
-    const aiEndpoint = getAiEndpoint();
-    if (aiEndpoint) {
-      try {
-        const r = await fetch(aiEndpoint, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: (CFG.ai || {}).model || "", input: facts.join("\n") })
-        });
-        const j = await r.json();
-        const text = j.summary || j.text || (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
-        const box = document.getElementById("aiSummary");
-        if (text && box) box.innerHTML = `<div class="ai-block"><b>تحليل إضافي:</b><p>${esc(text)}</p></div>`;
-      } catch (_) {}
-    }
+
+    const result = await loadAiBrief(facts);
+    document.getElementById("copyBrief")?.addEventListener("click", async () => {
+      const text = ["الملخص اليومي", ...facts, result ? "(تحليل) " + result.text : ""].filter(Boolean).join("\n");
+      try { await navigator.clipboard.writeText(text); toast("تم نسخ الملخص."); }
+      catch (_) { toast("تعذر النسخ، حدد النص يدويًا."); }
+    });
+    document.getElementById("refreshAiBrief")?.addEventListener("click", async () => {
+      const fresh = await loadAiBrief(facts, true);
+      if (fresh) toast("تم تحديث التحليل.");
+      else toast("تعذر تحديث التحليل.", true);
+    });
   }
 
   function briefHomeHTML() {

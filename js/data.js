@@ -69,33 +69,8 @@
     hull: { name: "هال سيتي", code: "ه", c1: "#f2b600", c2: "#111827" }
   };
 
-  const matches = {
-    yesterday: [
-      { id: "m1", league: "الدوري الإنجليزي", home: "new", away: "ars", hs: 1, as: 1, time: "19:30", status: "finished" },
-      { id: "m2", league: "الدوري الإسباني", home: "ray", away: "val", hs: 0, as: 1, time: "17:15", status: "finished" },
-      { id: "m3", league: "الدوري الإيطالي", home: "lat", away: "lec", hs: 3, as: 0, time: "16:00", status: "finished" },
-      { id: "m4", league: "الدوري الفرنسي", home: "nice", away: "psg", hs: 1, as: 0, time: "18:15", status: "finished" },
-      { id: "m5", league: "الدوري المصري", home: "zamalek", away: "zed", hs: 2, as: 2, time: "21:00", status: "finished" },
-      { id: "m6", league: "الدوري التونسي", home: "saf", away: "ess", hs: 3, as: 2, time: "16:30", status: "finished" }
-    ],
-    today: [
-      { id: "t1", league: "الدوري الإنجليزي", home: "tot", away: "ips", hs: 2, as: 0, time: "17:00", status: "live", minute: "74'" },
-      { id: "t2", league: "الدوري الإنجليزي", home: "che", away: "lee", hs: 1, as: 3, time: "17:00", status: "finished" },
-      { id: "t3", league: "الدوري الألماني", home: "mon", away: "bor", hs: 0, as: 1, time: "16:30", status: "finished" },
-      { id: "t4", league: "الدوري الإنجليزي", home: "new", away: "ars", hs: "-", as: "-", time: "19:30", status: "upcoming" },
-      { id: "t5", league: "الدوري الإسباني", home: "rma", away: "cel", hs: "-", as: "-", time: "22:00", status: "upcoming" },
-      { id: "t6", league: "الدوري الفرنسي", home: "lil", away: "lyon", hs: "-", as: "-", time: "21:45", status: "upcoming" },
-      { id: "t7", league: "الدوري المصري", home: "ahly", away: "pyramid", hs: "-", as: "-", time: "21:00", status: "upcoming" },
-      { id: "t8", league: "الدوري السعودي", home: "hil", away: "nas", hs: "-", as: "-", time: "20:00", status: "upcoming" }
-    ],
-    tomorrow: [
-      { id: "tm1", league: "الدوري الإنجليزي", home: "mci", away: "ful", hs: "-", as: "-", time: "16:00", status: "upcoming" },
-      { id: "tm2", league: "الدوري الإنجليزي", home: "liv", away: "mun", hs: "-", as: "-", time: "18:30", status: "upcoming" },
-      { id: "tm3", league: "الدوري الإنجليزي", home: "hull", away: "bri", hs: "-", as: "-", time: "16:00", status: "upcoming" },
-      { id: "tm4", league: "دوري أبطال آسيا", home: "sad", away: "wak", hs: "-", as: "-", time: "19:00", status: "upcoming" },
-      { id: "tm5", league: "الدوري التركي", home: "gal", away: "tra", hs: "-", as: "-", time: "20:00", status: "upcoming" }
-    ]
-  };
+  /* لا توجد نتائج تجريبية في الإنتاج: إن فشل المصدر نعرض رسالة صريحة بدل مباريات مفبركة */
+  const matches = { yesterday: [], today: [], tomorrow: [] };
 
   const newsSeed = [
     ["الدوري المصري", "قمة الأهلي وبيراميدز.. مواجهة يترقبها كل عشاق الكرة", "تستعد الجماهير لمواجهة من العيار الثقيل حين يلتقي الأهلي ببيراميدز في صدارة الترتيب، وسط توقعات بأن تشهد المباراة إيقاعاً سريعاً وصراعاً تكتيكياً من الدقائق الأولى.", IMG.hero, "21 نوفمبر 2026", "06:30 م"],
@@ -139,13 +114,8 @@
     views: 0
   }));
 
-  const featured = [
-    { newsId: "n1", label: "الدوري المصري" },
-    { newsId: "n2", label: "الدوري الإنجليزي" },
-    { newsId: "n3", label: "الدوري السعودي" },
-    { newsId: "n4", label: "الدوري الإنجليزي" },
-    { newsId: "n5", label: "الكرة الذهبية" }
-  ].map((f) => ({ ...f, item: news.find((n) => n.id === f.newsId) }));
+  /* أرشيف الواجهة يُستخدم للبحث فقط، ولا يُعرض كخبر حي عند تعذّر التحميل */
+  const featured = [];
 
   const poll = {
     id: "poll-main",
@@ -157,19 +127,15 @@
     ]
   };
 
-  /* لا نخترع مشاهدات أو مقاطع؛ البطاقات تشير إلى أخبار موجودة فعلاً */
-  const reels = news.slice(0, 8).map((n, i) => ({
-    id: "r" + (i + 1), newsId: n.id, title: n.title, image: n.image, date: n.date, time: n.time, views: ""
-  }));
+  /* لا مقاطع فيديو حقيقية في الأرشيف، لذلك لا نعرض بطاقات «ريلز» مزيّفة */
+  const reels = [];
 
   const stats = {
     scorers: [], table: [], upcoming: [],
     note: "البيانات الحية غير متاحة حالياً — لا نعرض أرقاماً تجريبية كأنها نتائج حقيقية."
   };
 
-  const media = news.slice(0, 10).map((n) => ({
-    id: "m" + n.id, newsId: n.id, type: "image", title: n.title, image: n.image
-  }));
+  const media = [];
 
   /* لا توجد مباراة "مباشرة" في الوضع التجريبي */
   const live = null;
@@ -204,6 +170,7 @@
   ];
 
   window.KORA_DATA = {
-    IMG, teams, matches, news, featured, poll, reels, stats, media, live, nav, socials, footerCols
+    IMG, teams, matches, news: [], featured, poll, reels, stats, media, live, nav, socials, footerCols,
+    archiveNews: news, archiveTeams: teams, archive: true
   };
 })();

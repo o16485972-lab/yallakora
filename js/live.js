@@ -48,7 +48,24 @@
     throw last;
   }
 
-  /* ترجمة دفعات: نفصل النصوص بفاصل ثابت ثم نقسم النتيجة */
+  /* ترجمة دفعات مع كاش محلي: يقلل الطلبات في كل تحديث للصفحة */
+  const TRANS_KEY = "kora_trans_v1";
+  let transCache = null;
+  function getTransCache() {
+    if (transCache) return transCache;
+    try { transCache = JSON.parse(localStorage.getItem(TRANS_KEY) || "{}"); }
+    catch (_) { transCache = {}; }
+    return transCache;
+  }
+  function saveTransCache() {
+    try {
+      const c = getTransCache();
+      const keys = Object.keys(c);
+      if (keys.length > 600) keys.slice(0, keys.length - 600).forEach((k) => delete c[k]);
+      localStorage.setItem(TRANS_KEY, JSON.stringify(c));
+    } catch (_) {}
+  }
+
   async function translateAll(texts) {
     const list = texts.map((t) => String(t || ""));
     const out = new Array(list.length).fill("");
@@ -58,16 +75,24 @@
       if (!positions.has(t)) positions.set(t, []);
       positions.get(t).push(i);
     });
+    const cache = getTransCache();
     const unique = [...positions.keys()];
-    for (let i = 0; i < unique.length; i += 15) {
-      const chunk = unique.slice(i, i + 15);
+    const missing = [];
+    unique.forEach((t) => {
+      if (cache[t]) positions.get(t).forEach((idx) => { out[idx] = cache[t]; });
+      else missing.push(t);
+    });
+    for (let i = 0; i < missing.length; i += 15) {
+      const chunk = missing.slice(i, i + 15);
       try {
         const json = await fetchJSON(TRANS + encodeURIComponent(chunk.join(" ||| ")));
         const parts = ((json[0] || []).map((x) => x[0]).join("")).split(" ||| ");
         chunk.forEach((t, k) => {
           const value = (parts[k] || "").trim() || t;
+          cache[t] = value;
           positions.get(t).forEach((idx) => { out[idx] = value; });
         });
+        saveTransCache();
       } catch (_) {
         chunk.forEach((t) => positions.get(t).forEach((idx) => { out[idx] = t; }));
       }
@@ -347,7 +372,10 @@
   }
 
   /* ---------- التحميل الرئيسي ---------- */
+  const LOAD_TTL = 60e3;
+  let loadMemo = null;
   async function load() {
+    if (loadMemo && Date.now() - loadMemo.at < LOAD_TTL) return loadMemo.data;
     const base = window.KORA_DATA;
     const todayLeagues = LEAGUES;
     const otherLeagues = LEAGUES.slice(0, 4);
@@ -403,7 +431,7 @@
       ac: built.teams[m.away] ? built.teams[m.away].c1 : "#334155"
     }));
 
-    return {
+    const data = {
       ...base,
       teams: built.teams,
       matches: {
@@ -438,6 +466,8 @@
       liveMode: true,
       updatedAt: new Date().toISOString()
     };
+    loadMemo = { at: Date.now(), data: data };
+    return data;
   }
 
   /* ---------- النقل المباشر النصي (دقيقة بدقيقة) ----------

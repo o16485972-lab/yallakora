@@ -5,6 +5,9 @@
   "use strict";
 
   let D = window.KORA_DATA;
+  /* أرشيف الواجهة الأصلي: يبقى للبحث حتى لو استبدلت البيانات الحية أخبار اليوم */
+  const SEED_NEWS = (((window.KORA_DATA && window.KORA_DATA.archiveNews) || (window.KORA_DATA && window.KORA_DATA.news)) || []).slice();
+  const SEED_TEAMS = Object.assign({}, (window.KORA_DATA && window.KORA_DATA.archiveTeams) || (window.KORA_DATA && window.KORA_DATA.teams) || {});
   const view = document.getElementById("view");
   const modalRoot = document.getElementById("modalRoot");
   const searchOverlay = document.getElementById("searchOverlay");
@@ -19,6 +22,7 @@
     statsLeague: "eng.1",
     statsData: null,
     statsLoading: false,
+    egyptData: null,
     showFavorites: false,
     liveMinute: 74,
     toastTimer: null
@@ -259,6 +263,19 @@
   const img = (src, alt, cls) =>
     `<div class="img-wrap ${cls || ""}"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.style.display='none'"></div>`;
 
+  /* العناصر التفاعلية غير الأصلية (div مثل بطاقة المباراة) تحتاج وصولاً بالكيبورد */
+  const NATIVE_INTERACTIVE = ["BUTTON", "A", "INPUT", "SELECT", "TEXTAREA"];
+  function hardenInteractive(root) {
+    const scope = root || document;
+    const nodes = scope.matches && scope.matches("[data-action]") ? [scope, ...scope.querySelectorAll("[data-action]")]
+      : [...scope.querySelectorAll("[data-action]")];
+    nodes.forEach((el) => {
+      if (NATIVE_INTERACTIVE.includes(el.tagName) || el.hasAttribute("disabled")) return;
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "0");
+      if (!el.hasAttribute("role")) el.setAttribute("role", "button");
+    });
+  }
+
   function streamWrap(inner, extra) {
     return `<div class="stream-wrap">${inner}<div class="stream-tools">${extra || ""}<button class="stream-fs" data-action="stream-fullscreen" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button></div></div>`;
   }
@@ -300,7 +317,7 @@
   const badge = (team, cls) => {
     const t = typeof team === "string" ? D.teams[team] : team;
     if (!t) return "";
-    return `<span class="team-badge ${cls || ""}" style="--c1:${t.c1};--c2:${t.c2}">${t.logo ? `<img class="badge-img" src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span class="badge-code">${esc(t.code)}</span></span>`;
+    return `<span class="team-badge ${cls || ""}" style="--c1:${t.c1};--c2:${t.c2}">${t.logo ? `<img class="badge-img" src="${esc(t.logo)}" alt="شعار ${esc(t.name || "الفريق")}" loading="lazy" onerror="this.remove()">` : ""}<span class="badge-code">${esc(t.code)}</span></span>`;
   };
 
   const num = (n) => new Intl.NumberFormat("ar-EG").format(n);
@@ -477,27 +494,41 @@
     searchOverlay.setAttribute("aria-hidden", "true");
   }
 
+  /* توحيد الهمزات والياء/التاء المربوطة حتى يجد «الأهلي» و«محمد صلاح» مهما كُتبتا */
+  const normAr = (s) => String(s || "").toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآا]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[^a-z0-9\u0600-\u06FF\s]/g, " ")
+    .replace(/\s+/g, " ").trim();
+
   function renderSearchResults(q) {
     const box = document.getElementById("searchResults");
-    const term = q.trim().toLowerCase();
+    const term = normAr(q);
     if (!term) {
       box.innerHTML = `<div class="search-empty">اكتب كلمة للبحث في الأخبار والفرق والمباريات</div>`;
       return;
     }
-    const nameOf = (id) => ((D.teams || {})[id] || {}).name || "فريق";
-    const newsRes = (D.news || []).filter((n) => (n.title + n.category + n.excerpt).toLowerCase().includes(term)).slice(0, 8);
-    const teamRes = Object.entries(D.teams || {}).filter(([, t]) => (t.name || "").toLowerCase().includes(term)).slice(0, 6);
+    const nameOf = (id) => ((D.teams || {})[id] || (SEED_TEAMS || {})[id] || {}).name || "فريق";
+    const allNews = [...(D.news || []), ...SEED_NEWS.filter((s) => !(D.news || []).some((n) => n.id === s.id))];
+    const newsText = (n) => normAr([n.title, n.category, n.excerpt, n.body].join(" "));
+    const newsRes = allNews.filter((n) => newsText(n).includes(term)).slice(0, 10);
+    const teamMap = Object.assign({}, SEED_TEAMS, D.teams || {});
+    const teamRes = Object.entries(teamMap).filter(([, t]) => normAr(t.name).includes(term)).slice(0, 8);
     const matchRes = ["yesterday", "today", "tomorrow"]
       .flatMap((d) => ((D.matches || {})[d] || []))
-      .filter((m) => (nameOf(m.home) + " " + nameOf(m.away) + " " + (m.league || "")).toLowerCase().includes(term))
+      .filter((m) => normAr(nameOf(m.home) + " " + nameOf(m.away) + " " + (m.league || "")).includes(term))
       .slice(0, 5);
+    const egy = state.egyptData;
+    const egyNames = egy ? [...new Set([...(egy.upcoming || []), ...(egy.results || [])]
+      .flatMap((e) => [e.strHomeTeam, e.strAwayTeam]).filter(Boolean)
+      .map((raw) => [raw, egyTeamName(egy, raw)]))].filter(([raw, ar]) => normAr(raw + " " + ar).includes(term)).slice(0, 6) : [];
     const html = [];
     if (newsRes.length) {
       html.push(`<div style="padding:6px 10px;font-size:11px;font-weight:800;color:var(--muted)">الأخبار</div>`);
       newsRes.forEach((n) => html.push(`
-        <div class="search-result" data-action="article" data-id="${n.id}">
+        <div class="search-result" data-action="article" data-id="${esc(n.id)}">
           ${img(n.image, n.title)}
-          <div><small>${esc(n.category)}</small><h4>${esc(n.title)}</h4></div>
+          <div><small>${esc(n.category)}${SEED_NEWS.some((s) => s.id === n.id) ? " · أرشيف الواجهة" : ""}</small><h4>${esc(n.title)}</h4></div>
         </div>`));
     }
     if (teamRes.length) {
@@ -506,6 +537,14 @@
         <div class="search-result" data-action="team" data-id="${esc(id)}" data-name="${esc(t.name)}">
           ${badge(t)}<div><small>فريق</small><h4>${esc(t.name)}</h4></div>
         </div>`));
+    }
+    if (egyNames.length) {
+      html.push(`<div style="padding:10px 10px 6px;font-size:11px;font-weight:800;color:var(--muted)">الدوري المصري</div>`);
+      egyNames.forEach(([raw, ar]) => html.push(`
+        <a class="search-result" href="#/egypt">
+          <span class="team-badge" style="--c1:#0f766e;--c2:#fff">🇪🇬</span>
+          <div><small>${esc(raw)}</small><h4>${esc(ar)}</h4></div>
+        </a>`));
     }
     if (matchRes.length) {
       html.push(`<div style="padding:10px 10px 6px;font-size:11px;font-weight:800;color:var(--muted)">المباريات</div>`);
@@ -575,7 +614,8 @@
   }
 
   function featuredHTML() {
-    const [main, ...side] = D.featured;
+    const [main, ...side] = D.featured || [];
+    if (!main || !main.item) return "";
     const m = main.item;
     return `<section class="section">
       ${sectionHead("الأبرز اليوم", "#/news")}
@@ -589,7 +629,7 @@
           </div>
         </div>
         <div class="side-featured">
-          ${side.map((f) => `<article class="card side-card" data-action="article" data-id="${f.item.id}">
+          ${side.filter((f) => f && f.item).map((f) => `<article class="card side-card" data-action="article" data-id="${f.item.id}">
             ${img(f.item.image, f.item.title)}
             <div class="side-card-body"><span class="chip">${esc(f.label)}</span><h3>${esc(f.item.title)}</h3><span class="time-meta">${esc(f.item.time)}</span></div>
           </article>`).join("")}
@@ -789,15 +829,23 @@
 
   async function loadEgyptData() {
     const cached = store.get("egy_v2", null);
-    if (cached && Date.now() - cached.at < 6 * 3600e3) return cached.data;
+    if (cached && Date.now() - cached.at < 6 * 3600e3) {
+      state.egyptData = cached.data;
+      return cached.data;
+    }
     const base = "https://www.thesportsdb.com/api/v1/json/123/";
-    const [next, past, season] = await Promise.allSettled([
-      tsdb(base + "eventsnextleague.php?id=" + EGY_LEAGUE_ID),
-      tsdb(base + "eventspastleague.php?id=" + EGY_LEAGUE_ID),
-      tsdb(base + "eventsseason.php?id=" + EGY_LEAGUE_ID + "&s=2026-2027")
+    /* eventsseason لا يعطي إلا الجولتين الأولى والثانية في المفتاح المجاني،
+       لذلك نجلب الجولات 1..10 صراحةً عبر eventsround حتى لا تُفقد 3-8. */
+    const roundUrls = Array.from({ length: 10 }, (_, i) =>
+      base + "eventsround.php?id=" + EGY_LEAGUE_ID + "&r=" + (i + 1) + "&s=2026-2027");
+    const urls = roundUrls.concat([
+      base + "eventsnextleague.php?id=" + EGY_LEAGUE_ID,
+      base + "eventspastleague.php?id=" + EGY_LEAGUE_ID,
+      base + "eventsseason.php?id=" + EGY_LEAGUE_ID + "&s=2026-2027"
     ]);
+    const settled = await Promise.allSettled(urls.map((u) => tsdb(u)));
     const all = [];
-    [next, past, season].forEach((r) => {
+    settled.forEach((r) => {
       if (r.status === "fulfilled" && r.value && r.value.events) all.push(...r.value.events);
     });
     const seen = new Set();
@@ -820,7 +868,22 @@
       if (!r) return;
       (rounds[r] = rounds[r] || []).push(e);
     });
-    const data = { upcoming: upcoming.slice(0, 8), results: results.slice(0, 20), rounds: rounds, nameMap: nameMap };
+    /* لا توجد واجهة هدافين مجانية لهذا الدوري؛ نستخرج الأسماء فقط إن وُجدت في تفاصيل الأهداف */
+    const scorers = new Map();
+    const addGoals = (details, team) => {
+      String(details || "").split(";").forEach((part) => {
+        const m = String(part).match(/\d+['"]?\s*(.+)/);
+        const who = m && m[1] ? m[1].replace(/\(.*?\)/g, "").trim() : "";
+        if (who) scorers.set(who, (scorers.get(who) || 0) + 1);
+      });
+    };
+    events.forEach((e) => { addGoals(e.strHomeGoalDetails, e.strHomeTeam); addGoals(e.strAwayGoalDetails, e.strAwayTeam); });
+    const data = {
+      upcoming: upcoming.slice(0, 8), results: results.slice(0, 20), rounds: rounds, nameMap: nameMap,
+      scorers: [...scorers.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
+        .map(([name, goals]) => ({ name: nameMap[name] || name, goals: goals }))
+    };
+    state.egyptData = data;
     store.set("egy_v2", { at: Date.now(), data: data });
     return data;
   }
@@ -841,9 +904,9 @@
     const hn = egyTeamName(data, e.strHomeTeam), an = egyTeamName(data, e.strAwayTeam);
     return `<div class="egy-card card">
       <div class="egy-teams">
-        <span class="egy-team">${e.strHomeTeamBadge ? `<img src="${esc(e.strHomeTeamBadge)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(hn)}</b></span>
+        <span class="egy-team">${e.strHomeTeamBadge ? `<img src="${esc(e.strHomeTeamBadge)}" alt="شعار ${esc(hn)}" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(hn)}</b></span>
         <span class="egy-score">${withScore ? esc(e.intHomeScore) + " - " + esc(e.intAwayScore) : "VS"}</span>
-        <span class="egy-team">${e.strAwayTeamBadge ? `<img src="${esc(e.strAwayTeamBadge)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(an)}</b></span>
+        <span class="egy-team">${e.strAwayTeamBadge ? `<img src="${esc(e.strAwayTeamBadge)}" alt="شعار ${esc(an)}" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(an)}</b></span>
       </div>
       <div class="egy-meta"><span>${esc(egyDate(e))}</span>${e.intRound ? `<span>الجولة ${esc(e.intRound)}</span>` : ""}${e.strStatus ? `<span>${esc(e.strStatus === "FT" ? "انتهت" : e.strStatus)}</span>` : ""}</div>
     </div>`;
@@ -865,17 +928,42 @@
         ${data.results.length ? `<section class="section">${sectionHead("أحدث النتائج")}
           <div class="egy-grid">${data.results.map((e) => egyMatchCard(data, e, true)).join("")}</div></section>` : ""}
         <section class="section">${sectionHead("جولات الموسم المتاحة")}
-          ${Object.keys(data.rounds || {}).length ? `<div class="card" style="padding:12px 16px;line-height:2">
-            ${Object.entries(data.rounds).sort((a, b) => Number(a[0]) - Number(b[0])).map(([r, list]) => `<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:4px 0"><b>الجولة ${num(r)}</b><span>${num(list.length)} مباراة</span></div>`).join("")}
-          </div>` : `<p class="modal-note">لا تتوفر بيانات جولات مرتبة من مصدر TheSportsDB المجاني لهذا الموسم.</p>`}
+          ${Object.keys(data.rounds || {}).length ? `<div class="filter-bar">${Object.keys(data.rounds).sort((a, b) => Number(a) - Number(b)).map((r) => `<button class="filter-btn" data-action="egy-round" data-round="${esc(r)}">الجولة ${num(r)}</button>`).join("")}</div>
+          <div id="egyRoundMatches" class="egy-grid"><p class="modal-note">اختر جولة لعرض مبارياتها كاملة.</p></div>` : `<p class="modal-note">لا تتوفر بيانات جولات مرتبة من مصدر TheSportsDB المجاني لهذا الموسم.</p>`}
           <p class="modal-note">المصدر: TheSportsDB (مفتاح مجاني) — قد لا يغطي الموسم كل الجولات.</p>
+        </section>
+        <section class="section">${sectionHead("ترتيب الدوري والهدافون")}
+          <div id="egyStatsBox"><p class="modal-note">جارٍ جلب الترتيب من TheSportsDB…</p></div>
         </section>
         <section class="section"><div class="card" style="padding:18px;line-height:2;color:var(--ink-2)">
           <p style="margin:0">📺 الناقل المحلي الأبرز للدوري المصري هو <b>ON Sport</b> — <a href="#/broadcasters" data-action="goto-broadcasters">دليل الناقلين الرسميين</a>. البيانات من TheSportsDB (مفتاح مجاني 123) وقد تتأخر بعض الجولات عن التحديث.</p>
         </div></section>`;
+      fillEgyptStats();
     } catch (err) {
       console.warn("Egypt league unavailable:", err);
       box.innerHTML = `<div class="empty-state card"><span class="emoji">🇪🇬</span>تعذر جلب بيانات الدوري المصري حالياً. حاول التحديث لاحقاً.</div>`;
+    }
+  }
+
+  async function fillEgyptStats() {
+    const box = document.getElementById("egyStatsBox");
+    if (!box) return;
+    try {
+      const s = await window.KORA_LIVE.stats("egy");
+      const table = (s.table || []).length ? `<div class="table-scroll"><table class="mini-table">
+        <thead><tr><th>#</th><th>الفريق</th><th>لعب</th><th>ف</th><th>ت</th><th>خ</th><th>نقاط</th></tr></thead>
+        <tbody>${s.table.map((t) => `<tr><td>${num(t.pos)}</td><td>${esc(t.team)}</td><td>${num(t.p)}</td><td>${num(t.w)}</td><td>${num(t.d)}</td><td>${num(t.l)}</td><td><b>${num(t.pts)}</b></td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="modal-note">تعذّر تحميل الترتيب من المصدر المجاني.</p>`;
+      const data = state.egyptData || {};
+      const scorers = (s.scorers || []).length ? s.scorers : (data.scorers || []);
+      const scorersHTML = scorers.length ? scorers.map((x, i) => `<div class="rank-row">
+        <span class="rank-num">${num(i + 1)}</span><span class="rank-name">${esc(x.name)}</span><span class="rank-val">${num(x.goals)}</span></div>`).join("")
+        : `<p class="modal-note">قائمة الهدافين غير متوفرة في واجهة TheSportsDB المجانية لهذا الموسم؛ لا نعرض أرقاماً مختلقة.</p>`;
+      box.innerHTML = `<div class="two-col"><div class="card" style="padding:12px">${table}</div>
+        <div class="card" style="padding:12px"><h4 style="margin:0 0 8px">الهدافون</h4>${scorersHTML}</div></div>
+        <p class="modal-note">${esc(s.note || "الترتيب من TheSportsDB (مفتاح مجاني).")}</p>`;
+    } catch (_) {
+      box.innerHTML = `<p class="modal-note">تعذّر تحميل ترتيب الدوري المصري حالياً.</p>`;
     }
   }
 
@@ -1220,6 +1308,7 @@
   function renderHome() {
     const latest = D.news.slice(0, 8);
     view.innerHTML = `
+      <h1 class="sr-only">yallaakora — أخبار ومباريات ونتائج كرة القدم</h1>
       <section class="section">${stripHTML(state.homeMatchDay, "homeStrip")}</section>
       <div class="brief-slot">${briefHomeHTML()}</div>
       ${featuredHTML()}
@@ -1320,7 +1409,7 @@
   }
 
   function renderArticle(id) {
-    const n = D.news.find((x) => x.id === id) || D.news[0];
+    const n = (D.news || []).find((x) => x.id === id) || SEED_NEWS.find((x) => x.id === id) || (D.news || [])[0];
     const reads = store.get("reads", {});
     const todayKey = new Date().toDateString();
     if (reads[n.id] !== todayKey) {
@@ -1389,27 +1478,32 @@
   }
 
   function renderLeagues(query) {
-    const leagues = (D.leagues || []).map((l) => [l.name, l.icon, l.count || "تابع المباريات"]);
-    const filter = query.get("league");
+    const filter = query.get("league") || "";
+    const all = (D.leagues || []).map((l) => [l.name, l.icon, l.count && l.count !== "—" ? l.count : "تابع المباريات", l.key || ""]);
+    const leagues = filter ? all.filter((l) => normAr(l[0]) === normAr(filter)) : all;
     view.innerHTML = `
       <div class="page-head"><div class="breadcrumb"><a href="#/">الرئيسية</a> ‹ <span>دوريات وبطولات</span></div>
         <h1>دوريات وبطولات</h1><p>تابع ترتيب ونتائج كل البطولات</p></div>
-      ${filter ? `<div class="filter-bar"><button class="filter-btn active">${esc(filter)}</button><a class="filter-btn" href="#/leagues">عرض الكل</a></div>` : ""}
+      <div class="filter-bar">
+        <a class="filter-btn ${!filter ? "active" : ""}" href="#/leagues">الكل</a>
+        ${all.map((l) => `<a class="filter-btn ${normAr(filter) === normAr(l[0]) ? "active" : ""}" href="#/leagues?league=${encodeURIComponent(l[0])}">${esc(l[0])}</a>`).join("")}
+      </div>
       <div class="league-grid">${leagues.map((l) => `<div class="card league-card" data-action="league" data-name="${esc(l[0])}">
-        <span class="league-icon">${l[1]}</span><div><h4>${esc(l[0])}</h4><small>${l[2]}</small></div>
+        <span class="league-icon">${l[1]}</span><div><h4>${esc(l[0])}</h4><small>${esc(l[2])}</small></div>
       </div>`).join("")}</div>
       <section class="section" style="margin-top:26px"><a class="source-link" href="#/stats">عرض الترتيب والهدافين لكل البطولات ↗</a></section>`;
   }
 
   function renderSearchPage(query) {
     const q = query.get("q") || "";
-    const term = q.trim().toLowerCase();
-    const nameOf = (id) => ((D.teams || {})[id] || {}).name || "";
-    const res = (D.news || []).filter((n) => (n.title + n.category + n.excerpt).toLowerCase().includes(term));
-    const teams = Object.entries(D.teams || {}).filter(([, t]) => String(t.name || "").toLowerCase().includes(term));
+    const term = normAr(q);
+    const nameOf = (id) => ((D.teams || {})[id] || (SEED_TEAMS || {})[id] || {}).name || "";
+    const allNews = [...(D.news || []), ...SEED_NEWS.filter((s) => !(D.news || []).some((n) => n.id === s.id))];
+    const res = allNews.filter((n) => normAr([n.title, n.category, n.excerpt, n.body].join(" ")).includes(term));
+    const teams = Object.entries(Object.assign({}, SEED_TEAMS, D.teams || {})).filter(([, t]) => normAr(t.name).includes(term));
     const matches = ["yesterday", "today", "tomorrow"]
       .flatMap((d) => ((D.matches || {})[d] || []))
-      .filter((m) => (nameOf(m.home) + " " + nameOf(m.away) + " " + (m.league || "")).toLowerCase().includes(term));
+      .filter((m) => normAr(nameOf(m.home) + " " + nameOf(m.away) + " " + (m.league || "")).includes(term));
     const total = res.length + teams.length + matches.length;
     view.innerHTML = `
       <div class="page-head"><div class="breadcrumb"><a href="#/">الرئيسية</a> ‹ <span>البحث</span></div>
@@ -1425,14 +1519,24 @@
       media: ["الأخبار المصوّرة", "صور وأخبار من عالم الرياضة من مصادر قانونية", () => mediaGridHTML(D.media)],
       reels: ["أبرز الأخبار", "أبرز الأخبار والمستجدات في تغطية سريعة", () => reelsGridHTML(D.reels)],
       transfers: ["سوق الانتقالات", "الصفقات الموثّقة من المصادر المتاحة", () => {
-        const items = D.news.filter((n) => /انتقال|صفقة|رحيل|توقيع/i.test(String(n.category) + " " + String(n.title))).slice(0, 8);
-        return items.length ? `<div class="news-list">${items.map(newsRow).join("")}</div>` : `<div class="empty-state card"><span class="emoji">📭</span>لا تتوفر بيانات انتقالات موثّقة من مصادر مجانية حالياً. الأخبار المتعلقة بالصفقات تظهر في صفحة الأخبار.</div>`;
+        const pool = [...(D.news || []), ...SEED_NEWS.filter((s) => !(D.news || []).some((n) => n.id === s.id))];
+        const items = pool.filter((n) => /انتقال|صفقة|رحيل|توقيع/i.test(String(n.category) + " " + String(n.title))).slice(0, 8);
+        const news = items.length ? `<div class="news-list">${items.map(newsRow).join("")}</div>`
+          : `<div class="empty-state card"><span class="emoji">📭</span>لا تتوفر بيانات انتقالات موثّقة من مصادر مجانية حالياً. الأخبار المتعلقة بالصفقات تظهر في صفحة الأخبار.</div>`;
+        const links = [
+          ["ESPN Transfer Centre", "https://www.espn.com/soccer/transfers/"],
+          ["BBC Sport Transfers", "https://www.bbc.com/sport/football/transfers"],
+          ["Sky Sports Transfer Centre", "https://www.skysports.com/transfer-centre"]
+        ].map(([name, url]) => `<a class="source-link" href="${url}" target="_blank" rel="noopener">${esc(name)} ↗</a>`).join(" · ");
+        return news + `<section class="section"><div class="card" style="padding:16px;line-height:2">
+          <b>تابع الانتقالات من مصادرها الرسمية</b><p class="modal-note">نعرض فقط أخباراً واردة من مصادر بيانات متاحة، ولا نخترع صفقات. للمتابعة الكاملة استخدم مراكز الانتقالات الرسمية:</p><div>${links}</div>
+        </div></section>`;
       }],
       stats: ["الإحصائيات", "أرقام وترتيبات الدوريات", () => statsHTML()],
       fantasy: ["فانتازي", "دليلك للجولة القادمة", () => `<div class="news-list">${D.news.filter((n) => n.category === "فانتازي").map(newsRow).join("")}</div>`],
       about: ["من نحن", "منصة عربية للإعلام الرياضي", () => `<div class="card" style="padding:24px;line-height:2;color:var(--ink-2)"><p>yallaakora منصة رياضية عربية تهدف إلى تقديم أخبار كرة القدم والرياضات الأخرى بصورة سريعة وموثوقة، مع تغطية المباريات والنتائج المباشرة والتحليلات.</p><p>«النقل المباشر» في yallaakora هو تغطية نصية لحظية دقيقة بدقيقة — أحداث وأهداف وإحصائيات ومواعيد وأخبار — وليس بالضرورة بثاً مرئياً كاملاً للمباراة. حقوق البث المرئي الكاملة ملك للناقلين الرسميين، ونرشدك إليهم عبر <a href="#/broadcasters">دليل الناقلين الرسميين</a>.</p><p>نسعى إلى توفير تجربة استخدام سهلة على كل الأجهزة، مع محتوى متجدد على مدار اليوم.</p></div>`],
       contact: ["اتصل بنا", "نسمع رأيك دائماً", () => `<div class="card" style="padding:24px;line-height:2"><p>يمكنك متابعتنا عبر وسائل التواصل في ترويسة الموقع أو أسفل الصفحة. قنوات البريد الرسمية ستُنشر هنا عند تفعيلها.</p><p class="modal-note">لا نعرض بريداً وهمياً أو غير مفعل.</p></div>`],
-      policy: ["سياسة الخصوصية والمحتوى", "كيف نستخدم بياناتك ونحمي الحقوق", () => `<div class="card" style="padding:24px;line-height:2;color:var(--ink-2)"><h3 style="margin-top:0">خصوصيتك</h3><p>نحن نحترم خصوصيتك. البيانات التي تدخلها مثل بريدك الإلكتروني تُحفظ محلياً على جهازك لأغراض الاشتراك في الإشعارات فقط، ولا يتم مشاركتها مع أي طرف ثالث.</p><h3>سياسة المحتوى وحقوق النشر</h3><p>لا يتم نشر أي محتوى إلا بعد التأكد من مصدره القانوني، ونرفض نشر أي مواد مقرصنة. الفيديوهات المضمّنة في الموقع تأتي من قنوات رسمية صاحبة الحقوق عبر مشغّل يوتيوب الرسمي فقط، دون تنزيل أو إعادة بث.</p><p>حقوق البث المرئي الكاملة للمباريات مملوكة للناقلين الرسميين (beIN وTOD، SSC وثمانية، أبوظبي الرياضية، الرياضية المغربية، ON Sport وغيرهم) بحسب البطولة والدولة والموسم. yallaakora وسيط إخباري يرشدك إلى الناقل الرسمي ولا يبث مباريات محجوزة الحقوق.</p><p>الموقع غير مسؤول عن أي مواقع أو روابط خارجية لا يملكها أو يديرها، بما فيها المواقع التي تنتحل أسماء مشابهة وتجمع روابط بث غير مرخّصة.</p><p>بيانات النتائج والأحداث من ESPN، والشعارات والتشكيلات من TheSportsDB، وبيانات الطقس من Open-Meteo برخصة CC BY 4.0 مع ذكر المصدر.</p></div>`],
+      policy: ["سياسة الخصوصية والمحتوى", "كيف نستخدم بياناتك ونحمي الحقوق", () => `<div class="card" style="padding:24px;line-height:2;color:var(--ink-2)"><h3 style="margin-top:0">خصوصيتك</h3><p>نحن نحترم خصوصيتك. البيانات التي تدخلها مثل بريدك الإلكتروني تُحفظ محلياً على جهازك لأغراض الاشتراك في الإشعارات فقط، ولا يتم مشاركتها مع أي طرف ثالث.</p><h3>سياسة المحتوى وحقوق النشر</h3><p>لا يتم نشر أي محتوى إلا بعد التأكد من مصدره القانوني، ونرفض نشر أي مواد مقرصنة. لا نضمّن فيديو داخل الموقع؛ نحيل الزائر إلى القنوات والمنصات الرسمية صاحبة الحقوق عبر روابط خارجية، دون تنزيل أو إعادة بث.</p><p>حقوق البث المرئي الكاملة للمباريات مملوكة للناقلين الرسميين (beIN وTOD، SSC وثمانية، أبوظبي الرياضية، الرياضية المغربية، ON Sport وغيرهم) بحسب البطولة والدولة والموسم. yallaakora وسيط إخباري يرشدك إلى الناقل الرسمي ولا يبث مباريات محجوزة الحقوق.</p><p>الموقع غير مسؤول عن أي مواقع أو روابط خارجية لا يملكها أو يديرها، بما فيها المواقع التي تنتحل أسماء مشابهة وتجمع روابط بث غير مرخّصة.</p><p>بيانات النتائج والأحداث والتشكيلات من ESPN، وترتيب الدوري المصري من TheSportsDB (مفتاح مجاني)، وبيانات الطقس من Open-Meteo برخصة CC BY 4.0 مع ذكر المصدر.</p></div>`],
       advertise: ["للإعلان معنا", "مساحتك أمام جمهور رياضي واسع", () => `<div class="card" style="padding:24px;line-height:2"><p>مساحات الإعلان معطّلة حالياً إلى حين تفعيل حساب المعلن الرسمي. لا نعرض معرف إعلان تجريبي.</p></div>`],
       app: ["تطبيق yallaakora", "النسخة القابلة للتثبيت من المتصفح", () => `<div class="card" style="padding:30px;text-align:center"><div style="font-size:50px">⚽</div><h3 style="margin-block:10px">ثبّت الموقع كتطبيق</h3><p style="color:var(--muted)">لا يوجد تطبيق منفصل في Google Play أو App Store حالياً. يمكنك تثبيت هذه البوابة على هاتفك من متصفحك وتفعيل الإشعارات من صفحة الإعدادات.</p><a class="source-link" href="#/settings">اذهب إلى الإعدادات ↗</a></div>`]
     };
@@ -1452,17 +1556,42 @@
   }
 
   /* ---------- modal ---------- */
+  let modalReturnFocus = null;
   function openModal(html, title) {
-    modalRoot.innerHTML = `<div class="modal"><div class="modal-head"><h3 id="modalTitle">${esc(title || "التفاصيل")}</h3><button data-action="modal-close" aria-label="إغلاق">✕</button></div><div class="modal-body">${html}</div></div>`;
+    modalReturnFocus = document.activeElement;
+    modalRoot.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><div class="modal-head"><h3 id="modalTitle">${esc(title || "التفاصيل")}</h3><button data-action="modal-close" aria-label="إغلاق">✕</button></div><div class="modal-body">${html}</div></div>`;
     modalRoot.classList.add("open");
     modalRoot.setAttribute("aria-hidden", "false");
+    hardenInteractive(modalRoot);
+    /* بعد انتهاء الفعل الافتراضي للنقر، أعيد التركيز داخل النافذة */
+    setTimeout(() => {
+      const modal = modalRoot.querySelector(".modal");
+      if (modal && modalRoot.classList.contains("open")) modal.focus({ preventScroll: true });
+    }, 50);
     initStreamPlayer();
   }
   function closeModal() {
     modalRoot.classList.remove("open");
     modalRoot.setAttribute("aria-hidden", "true");
+    if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
   }
   modalRoot.addEventListener("click", (e) => { if (e.target === modalRoot) closeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalRoot.classList.contains("open")) { closeModal(); return; }
+    if (e.key !== "Tab" || !modalRoot.classList.contains("open")) return;
+    const focusable = [...modalRoot.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => !el.hasAttribute("disabled"));
+    if (!focusable.length) { e.preventDefault(); return; }
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (!modalRoot.contains(document.activeElement)) {
+      e.preventDefault(); (e.shiftKey ? last : first).focus(); return;
+    }
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === modalRoot.querySelector(".modal"))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
+  });
 
   function findMatch(id) {
     for (const d of Object.keys(D.matches)) {
@@ -1478,7 +1607,7 @@
       bits.push(`<div class="match-extra"><span class="ex-ico">🌡️</span><div class="ex-txt"><b>طقس المباراة</b><span>${esc(m.weather.temp)}° · ${esc(m.weather.desc)} · <a href="https://open-meteo.com/" target="_blank" rel="noopener" title="بيانات الطقس برخصة CC BY 4.0">Open-Meteo</a></span></div></div>`);
     }
     if (m.tv) {
-      bits.push(`<div class="match-extra">${m.tv.logo ? `<img class="ex-logo" src="${esc(m.tv.logo)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="ex-ico">📺</span>`}<div class="ex-txt"><b>قناة البث الرسمية</b><span>${esc(m.tv.channel || "قناة رسمية")}${m.tv.country ? " · " + esc(m.tv.country) : ""}</span></div></div>`);
+      bits.push(`<div class="match-extra">${m.tv.logo ? `<img class="ex-logo" src="${esc(m.tv.logo)}" alt="شعار ${esc(m.tv.channel || "القناة الناقلة")}" loading="lazy" onerror="this.remove()">` : `<span class="ex-ico">📺</span>`}<div class="ex-txt"><b>قناة البث الرسمية</b><span>${esc(m.tv.channel || "قناة رسمية")}${m.tv.country ? " · " + esc(m.tv.country) : ""}</span></div></div>`);
     }
     return bits.length ? `<div class="match-extras">${bits.join("")}</div>` : "";
   }
@@ -1526,7 +1655,7 @@
       const xi = list.filter((r) => String(r.strSubstitute).toLowerCase() !== "yes");
       const subs = list.filter((r) => String(r.strSubstitute).toLowerCase() === "yes");
       const one = (r) => `<div class="lineup-player">
-        ${r.strCutout || r.strThumb ? `<img src="${esc(r.strCutout || r.strThumb)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="lineup-num">${esc(r.intSquadNumber || "—")}</span>`}
+        ${r.strCutout || r.strThumb ? `<img src="${esc(r.strCutout || r.strThumb)}" alt="صورة ${esc(r.strPlayer || "اللاعب")}" loading="lazy" onerror="this.remove()">` : `<span class="lineup-num">${esc(r.intSquadNumber || "—")}</span>`}
         <div><b>${esc(r.strPlayer || "لاعب")}</b><small>${esc(POS(r.strPosition))}${r.intSquadNumber ? " · #" + esc(r.intSquadNumber) : ""}</small></div>
       </div>`;
       return `<div class="lineup-side"><h4>${esc(title)}</h4>
@@ -1792,7 +1921,7 @@
     if (!v || !v.id) return;
     const url = safeUrl(v.sourceUrl || ("https://www.youtube.com/watch?v=" + encodeURIComponent(v.id)));
     openModal(`
-      ${v.thumb ? `<img src="${safeUrl(v.thumb)}" alt="" style="width:100%;border-radius:11px;display:block" loading="lazy" onerror="this.remove()">` : ""}
+      ${v.thumb ? `<img src="${safeUrl(v.thumb)}" alt="صورة من ${esc(v.source || "المصدر الرسمي")}" style="width:100%;border-radius:11px;display:block" loading="lazy" onerror="this.remove()">` : ""}
       <h3 style="font-size:15px;font-weight:800;margin-top:12px">${esc(v.title)}</h3>
       <p class="modal-note">${esc(v.source || "القناة الرسمية")} · ${esc(v.kind || "فيديو رسمي")}. لا نضمّن الفيديو داخل الموقع احتراماً لقيود الناشر؛ شاهده على القناة الرسمية.</p>
       <a class="source-link" href="${url}" target="_blank" rel="noopener">فتح الفيديو على القناة الرسمية ↗</a>`, "فيديو رسمي");
@@ -2204,6 +2333,15 @@
       award(5, "تصويت في الاستطلاع");
       return;
     }
+    if (a === "egy-round") {
+      const box = document.getElementById("egyRoundMatches");
+      const data = state.egyptData || {};
+      const list = (data.rounds || {})[t.dataset.round] || [];
+      if (box) box.innerHTML = list.length ? list.map((e) => egyMatchCard(data, e, e.intHomeScore != null && e.intHomeScore !== "")).join("")
+        : `<p class="modal-note">لا تتوفر مباريات لهذه الجولة في المصدر المجاني.</p>`;
+      document.querySelectorAll('[data-action="egy-round"]').forEach((b) => b.classList.toggle("active", b === t));
+      return;
+    }
     if (a === "stats-tab") {
       state.statsTab = t.dataset.tab;
       const panel = document.getElementById("statsPanel");
@@ -2319,6 +2457,38 @@
   }
 
   /* ---------- تحديث البيانات الحية ---------- */
+  const LAST_GOOD_KEY = "kora_last_good_v35";
+  function showDataNotice(text) {
+    let el = document.getElementById("dataNotice");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "dataNotice";
+      el.className = "data-notice";
+      el.setAttribute("role", "status");
+      document.body.insertBefore(el, document.getElementById("view"));
+    }
+    el.textContent = text || "";
+    el.hidden = !text;
+  }
+  function saveLastGood(data) {
+    try { localStorage.setItem(LAST_GOOD_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (_) {}
+  }
+  function readLastGood() {
+    try { return JSON.parse(localStorage.getItem(LAST_GOOD_KEY) || "null"); } catch (_) { return null; }
+  }
+  function ago(ts) {
+    const mins = Math.max(1, Math.round((Date.now() - Number(ts || Date.now())) / 60000));
+    return mins < 60 ? "قبل " + mins + " دقيقة" : "قبل " + Math.round(mins / 60) + " ساعة";
+  }
+  function redrawCurrent() {
+    const key = (location.hash.replace(/^#\/?/, "").split("?")[0].split("/")[0] || "home");
+    /* لا نعيد رسم مقال أو نموذج أثناء قراءة المستخدم */
+    if (!["home", "matches", "news", "egypt", "leagues", "stats", "search", "brief"].includes(key)) return;
+    const y = window.scrollY || 0;
+    route();
+    window.scrollTo({ top: y, behavior: "auto" });
+  }
+
   async function refreshLive(showToast) {
     if (!window.KORA_LIVE) return;
     const status = document.getElementById("dataStatus");
@@ -2329,20 +2499,42 @@
         try { data = await window.KORA_ENRICH.load(data); } catch (err) { console.warn("Enrichment unavailable:", err); }
       }
       D = data;
-      state.statsData = D.stats;
-      state.statsLeague = "eng.1";
+      saveLastGood(data);
+      const leagues = (window.KORA_LIVE.statsLeagues || []).map((l) => l.key);
+      if (leagues.length && !leagues.includes(state.statsLeague)) state.statsLeague = "eng.1";
+      if (state.statsLeague === "egy" && window.KORA_LIVE.stats) {
+        try {
+          const s = await window.KORA_LIVE.stats("egy");
+          state.statsData = { ...s, upcoming: (D.stats || {}).upcoming || [] };
+        } catch (_) { state.statsData = D.stats; }
+      } else state.statsData = D.stats;
       renderLeagueTabs();
       renderScoreTicker();
-      route();
+      redrawCurrent();
       checkKickoffs();
       settlePredictions();
+      showDataNotice("");
       status.classList.remove("error");
       status.textContent = "بيانات حية · " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
       if (showToast) toast("تم تحديث البيانات من المصدر الحي");
     } catch (err) {
-      status.textContent = "بيانات تجريبية";
+      const cached = readLastGood();
+      if (cached && cached.data && cached.data.matches) {
+        D = cached.data;
+        state.statsData = D.stats || null;
+        showDataNotice("تعذّر تحديث المصدر الآن — نعرض آخر نسخة محفوظة " + ago(cached.at) + " وقد تكون النتائج قديمة.");
+        if (showToast) toast("تعذر التحديث، عُرضت آخر نسخة محفوظة");
+      } else {
+        D = window.KORA_DATA;
+        state.statsData = D.stats || null;
+        showDataNotice("تعذّر تحميل البيانات الحية حالياً؛ لا نعرض نتائج أو أرقاماً غير موثّقة. يُرجى المحاولة لاحقاً.");
+        if (showToast) toast("المصدر غير متاح حالياً");
+      }
+      renderLeagueTabs();
+      renderScoreTicker();
+      redrawCurrent();
+      status.textContent = "المصدر غير متاح";
       status.classList.add("error");
-      if (showToast) toast("تعذر تحديث البيانات، يتم عرض النسخة التجريبية");
       console.warn("Live data unavailable:", err);
     }
   }
@@ -2366,11 +2558,30 @@
     document.querySelectorAll("[data-live-minute]").forEach((el) => { el.textContent = state.liveMinute + "'"; });
   }, 60000);
 
+  /* دعم الكيبورد لكل بطاقة/زر غير أصلي يُضاف بعد التحميل */
+  if ("MutationObserver" in window) {
+    new MutationObserver((muts) => {
+      muts.forEach((m) => m.addedNodes.forEach((n) => {
+        if (n.nodeType !== 1) return;
+        if (n.matches && n.matches("[data-action]")) hardenInteractive(n);
+        if (n.querySelectorAll) hardenInteractive(n);
+      }));
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target && e.target.closest && e.target.closest("[data-action]");
+    if (!el || NATIVE_INTERACTIVE.includes(el.tagName) || el.hasAttribute("disabled")) return;
+    e.preventDefault();
+    el.click();
+  });
+
   /* ---------- boot ---------- */
   fcmToken = store.get("fcm_token", "");
   fcmState = fcmToken ? "ready" : "off";
   webpushState = store.get("webpush_on", false) ? "ready" : "off";
   initChrome();
+  hardenInteractive(document);
   applyTheme();
   renderLeagueTabs();
   renderScoreTicker();

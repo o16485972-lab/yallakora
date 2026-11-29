@@ -13,18 +13,24 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="yallaakora | أخبار ومباريات ونتائج كرة القدم" />
   <meta property="og:description" content="نتائج حية وأخبار وتغطية دقيقة بدقيقة لكل البطولات العربية والعالمية." />
-  <meta property="og:image" content="https://yallakora.mooo.com/icon.svg" />
+  <meta property="og:image" content="https://yallakora.mooo.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta property="og:url" content="https://yallakora.mooo.com/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="yallaakora | أخبار ومباريات ونتائج كرة القدم" />
   <meta name="twitter:description" content="نتائج حية وأخبار وتغطية دقيقة بدقيقة لكل البطولات العربية والعالمية." />
+  <meta name="twitter:image" content="https://yallakora.mooo.com/og-image.png" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' https:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
   <link rel="canonical" href="https://yallakora.mooo.com/" />
   <script>
     /* نفس البوابة على أي دومين: الروابط الرسمية بتتبع عنوان الموقع الحالي */
     (function () {
       var origin = location.origin;
       function set(sel, attr, val) { var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); }
-      set('meta[property="og:image"]', "content", origin + "/icon.svg");
+      set('meta[property="og:image"]', "content", origin + "/og-image.png");
+      set('meta[name="twitter:image"]', "content", origin + "/og-image.png");
       set('meta[property="og:url"]', "content", origin + "/");
       set('link[rel="canonical"]', "href", origin + location.pathname + location.hash);
       try {
@@ -37,9 +43,9 @@
     })();
   </script>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icon.svg" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebSite","name":"yallaakora","url":"https://yallakora.mooo.com/","inLanguage":"ar","description":"منصة رياضية عربية للأخبار والنتائج والمباريات المباشرة","publisher":{"@type":"Organization","name":"yallaakora","url":"https://yallakora.mooo.com/"}}
@@ -48,9 +54,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=17" />
+  <link rel="stylesheet" href="css/styles.css?v=19" />
 </head>
 <body>
+  <a class="skip-link" href="#view">تخطي إلى المحتوى الرئيسي</a>
   <!-- ============ HEADER ============ -->
   <header class="site-header" id="siteHeader">
     <div class="topbar">
@@ -172,11 +179,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/config.js?v=6"></script>
-  <script src="js/data.js?v=4"></script>
+  <script src="js/data.js?v=6"></script>
   <script src="js/streams.js"></script>
   <script src="js/sources.js?v=4"></script>
-  <script src="js/live.js?v=5"></script>
+  <script src="js/live.js?v=6"></script>
   <script src="js/enrich.js?v=7"></script>
-  <script src="js/app.js?v=34"></script>
+  <script src="js/app.js?v=38"></script>
 </body>
 </html>

@@ -42,7 +42,7 @@ async function pushHeaders(endpoint, env) {
   const payload = b64url(enc.encode(JSON.stringify({
     aud: new URL(endpoint).origin,
     exp: Math.floor(Date.now() / 1000) + 43200,
-    sub: "mailto:admin@yallakora.mooo.com"
+    sub: "https://yallakora.mooo.com/"
   })));
   const unsigned = head + "." + payload;
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(unsigned));

@@ -40,7 +40,7 @@
    wrangler deploy
    ```
    ستحصل على رابط مثل `https://yallakora-push.<حسابك>.workers.dev`.
-7. افتح `#/admin` في الموقع، ضع الرابط في حقل **Cloudflare Worker URL**، واحفظ. المفتاح العام مضبوط مسبقاً في `js/config.js`.
+7. الرابط مضبوط مسبقاً في `js/config.js` (`workerUrl`)، ويمكن تفعيل إشعارات الخلفية مباشرة من `#/settings`. لو أردت تعديله من الواجهة محلياً فعّل `admin: { enabled: true }` في `js/config.js` ثم افتح `#/admin`. المفتاح العام مضبوط مسبقاً أيضاً.
 
 ## ملاحظات
 

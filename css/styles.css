@@ -111,14 +111,14 @@ h1, h2, h3, h4, h5, h6 { margin: 0; line-height: 1.35; }
 .score-ticker { background: var(--navy); color: #fff; border-bottom: 3px solid var(--primary); }
 .ticker-inner { display: flex; align-items: center; gap: 10px; min-height: 46px; }
 .ticker-label { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 11px; font-weight: 900; }
-.ticker-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+.ticker-scroll { display: flex; flex-direction: row; direction: rtl; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
 .ticker-scroll::-webkit-scrollbar { display: none; }
 .ticker-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 5px 9px; color: #fff; cursor: pointer; font-size: 11px; }
 .ticker-item:hover { background: rgba(255,255,255,.16); }
 .ticker-item.is-live { border-color: var(--live); }
 .ticker-item .t-league { color: #94a3b8; font-size: 9px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
-.ticker-item .t-score { font-size: 12px; }
-.ticker-item .t-time { font-size: 9px; color: #cbd5e1; }
+.ticker-item .t-score { font-size: 12px; direction: ltr; unicode-bidi: isolate; }
+.ticker-item .t-time { font-size: 9px; color: #cbd5e1; direction: ltr; unicode-bidi: isolate; }
 .ticker-item .team-badge { width: 17px; height: 17px; font-size: 6px; }
 .ticker-all { white-space: nowrap; font-size: 11px; font-weight: 800; color: #fff; text-decoration: none; }
 
@@ -205,6 +205,7 @@ html[dir="ltr"] .more-link::before { content: "→"; }
 .badge-code { position: relative; z-index: 1; }
 .match-score { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 15px; color: var(--navy); }
 .match-score .sep { color: #cbd5e1; font-weight: 400; }
+.match-score .kickoff-time { font-size: 11px; color: var(--primary); font-weight: 800; }
 .match-time { text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; padding-top: 6px; border-top: 1px dashed var(--line); margin-top: 6px; }
 .match-time.live-time { color: var(--live); }
 .strip-nav {
@@ -307,6 +308,7 @@ html[dir="ltr"] .more-link::before { content: "→"; }
 
 /* ---------- Stats ---------- */
 .stats-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
+.stats-league-line { padding: 10px 14px 0; font-size: 11px; font-weight: 700; color: var(--muted); }
 .panel-tabs { display: flex; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 .panel-tab { border: 0; background: transparent; padding: 11px 16px; font-size: 12px; font-weight: 800; color: var(--muted); border-bottom: 3px solid transparent; transition: .2s; }
 .panel-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--surface); }

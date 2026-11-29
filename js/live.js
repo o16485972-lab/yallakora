@@ -31,11 +31,21 @@
     { key: "egy", label: "المصري" }
   ];
   const statsCache = new Map();
+  const STATS_TTL = 30 * 60e3;
 
   async function fetchJSON(url) {
     const res = await fetch(url, { headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error("HTTP " + res.status + " - " + url);
     return res.json();
+  }
+
+  async function fetchJSONRetry(url, tries) {
+    let last;
+    for (let i = 0; i < (tries || 2); i++) {
+      try { return await fetchJSON(url); }
+      catch (e) { last = e; if (i + 1 < (tries || 2)) await new Promise((r) => setTimeout(r, 350)); }
+    }
+    throw last;
   }
 
   /* ترجمة دفعات: نفصل النصوص بفاصل ثابت ثم نقسم النتيجة */
@@ -92,12 +102,24 @@
   }
 
   function stateOf(ev) {
-    const n = (ev.status && ev.status.type && ev.status.type.name) || "";
-    if (n === "STATUS_IN_PROGRESS" || n === "STATUS_HALFTIME" || n === "STATUS_END_PERIOD") return "live";
-    if (ev.status && ev.status.type && ev.status.type.completed) return "finished";
-    if (n === "STATUS_FULL_TIME" || n === "STATUS_FINAL") return "finished";
+    const t = (ev && ev.status && ev.status.type) || {};
+    const n = t.name || "";
+    const s = t.state || "";
+    if (s === "in" || n === "STATUS_IN_PROGRESS" || n === "STATUS_HALFTIME" || n === "STATUS_END_PERIOD") return "live";
+    if (s === "post" || t.completed || n === "STATUS_FULL_TIME" || n === "STATUS_FINAL") return "finished";
     return "upcoming";
   }
+
+  /* أسماء عربية موثوقة للأندية التي تَلبس على المترجم (MUN / MON ...) */
+  const TEAM_FIX = {
+    "Manchester United": "مانشستر يونايتد",
+    "Man United": "مانشستر يونايتد",
+    "MUN": "مانشستر يونايتد",
+    "Borussia Mönchengladbach": "بوروسيا مونشنجلادباخ",
+    "Borussia Monchengladbach": "بوروسيا مونشنجلادباخ",
+    "BMG": "بوروسيا مونشنجلادباخ",
+    "MON": "بوروسيا مونشنجلادباخ"
+  };
 
   function teamFrom(comp, teams, sourceNames, namesMap) {
     if (!comp || !comp.team) return null;
@@ -105,7 +127,7 @@
     const english = comp.team.displayName || comp.team.name || "Team";
     sourceNames.push(english);
     teams[id] = {
-      name: english,
+      name: TEAM_FIX[english] || english,
       rawName: english,
       code: comp.team.abbreviation || english.slice(0, 2),
       c1: "#" + String(comp.team.color || "334155").replace("#", ""),
@@ -119,11 +141,18 @@
     const teams = {};
     const rawNames = [];
     const grouped = { yesterday: [], today: [], tomorrow: [] };
+    const seen = new Set();
+    const keyOf = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+    const dayKeys = { [dateKey(-1)]: "yesterday", [dateKey(0)]: "today", [dateKey(1)]: "tomorrow" };
 
     dayResults.forEach((r) => {
       if (!r.json || !r.json.events) return;
       const leagueLabel = r.league.ar;
       r.json.events.forEach((ev) => {
+        if (!ev || !ev.id || seen.has(String(ev.id))) return;
+        const d = new Date(ev.date);
+        const day = (!isNaN(d) && dayKeys[keyOf(d)]) || r.day;
+        seen.add(String(ev.id));
         const comp = (ev.competitions && ev.competitions[0]) || {};
         const cs = comp.competitors || [];
         const homeC = cs.find((c) => c.homeAway === "home") || cs[0];
@@ -133,15 +162,19 @@
         const aid = teamFrom(awayC, teams, rawNames);
         if (!hid || !aid) return;
         const st = stateOf(ev);
-        grouped[r.day].push({
-          id: "lv-" + r.league.key.replace(/\W/g, "") + "-" + ev.id + "-" + r.day,
+        /* ESPN يرسل 0-0 للمباريات غير المبدأة؛ نعرض «-» حتى لا تبدو نتيجة */
+        const hs = st !== "upcoming" && homeC.score != null ? homeC.score : "-";
+        const as = st !== "upcoming" && awayC.score != null ? awayC.score : "-";
+        grouped[day].push({
+          id: "lv-" + r.league.key.replace(/\W/g, "") + "-" + ev.id + "-" + day,
+          eventId: String(ev.id),
           league: leagueLabel,
           home: hid,
           away: aid,
           homeRaw: teams[hid].rawName,
           awayRaw: teams[aid].rawName,
-          hs: homeC.score != null ? homeC.score : "-",
-          as: awayC.score != null ? awayC.score : "-",
+          hs: hs,
+          as: as,
           time: timeOf(ev.date),
           iso: ev.date || "",
           status: st,
@@ -154,19 +187,22 @@
       });
     });
 
-    Object.keys(grouped).forEach((day) => grouped[day].sort((a, b) => a.time.localeCompare(b.time)));
+    Object.keys(grouped).forEach((day) => grouped[day].sort((a, b) => (a.iso || "").localeCompare(b.iso || "") || a.time.localeCompare(b.time)));
     return { matches: grouped, teams, rawNames };
   }
 
   function buildNews(articleSets, leagueMap, namesMap) {
     const seen = new Set();
+    const seenLinks = new Set();
     const raw = [];
     articleSets.forEach((set) => {
       const label = leagueMap[set.key] || "أخبار رياضية";
       (set.json.articles || []).forEach((a) => {
         const headline = a.headline || "";
-        if (!headline || seen.has(headline)) return;
+        const link = (a.links && a.links.web && a.links.web.href) || "";
+        if (!headline || seen.has(headline) || (link && seenLinks.has(link))) return;
         seen.add(headline);
+        if (link) seenLinks.add(link);
         const desc = a.description || a.subhead || "";
         raw.push({
           id: "lv-n" + (raw.length + 1),
@@ -177,8 +213,7 @@
           date: dateOf(a.published),
           time: timeOf(a.published),
           bodyText: desc,
-          link: (a.links && a.links.web && a.links.web.href) || "",
-          views: 800 + ((raw.length * 613) % 18000),
+          link: link,
           source: label
         });
       });
@@ -200,14 +235,11 @@
           image: n.image,
           date: n.date,
           time: n.time,
-          views: n.views,
+          views: 0,
           link: n.link,
-          body: [
-            bodyFirst,
-            "تستمر التغطية الرياضية لمتابعة هذا الخبر وما يرتبط به من تطورات، مع رصد ردود الفعل والتحليلات الفنية من مختلف الأوساط.",
-            "وتشهد البطولات المختلفة منافسة قوية هذا الموسم، حيث تسعى الفرق إلى حصد النقاط في كل جولة لتحسين موقعها في الترتيب العام.",
-            "ويمكنك متابعة كل المستجدات والنتائج المباشرة عبر الصفحات المخصصة للمباريات والدوريات في الموقع."
-          ]
+          source: n.source,
+          /* لا نخترع فقرات؛ المصدر الأصلي هو المرجع */
+          body: bodyFirst ? [bodyFirst] : []
         };
       });
       return news.slice(0, 30);
@@ -288,7 +320,8 @@
   }
 
   function buildLive(liveMatches, rawNames, namesMap) {
-    const live = liveMatches.find((m) => m.status === "live") || liveMatches[0];
+    /* لا نعرض "مباشر" إلا إذا كانت هناك مباراة مباشرة فعلاً */
+    const live = liveMatches.find((m) => m.status === "live");
     if (!live) return null;
     const events = [];
     (live.details || []).slice().reverse().forEach((d) => {
@@ -336,10 +369,13 @@
     const allEvents = [...built.matches.today, ...built.matches.yesterday, ...built.matches.tomorrow];
     const liveData = buildLive(built.matches.today, built.rawNames, namesMap);
 
-    const translateNames = [...new Set([...built.rawNames, ...(liveData ? liveData.rawEvents : []), ...LEAGUES.map((l) => l.ar)])];
-    if (liveData || built.rawNames.length) {
-      const translated = await translateAll(translateNames);
+    /* أسماء الفرق التي عالجناها يدوياً لا تُرسل للترجمة حتى لا تتحول MUN إلى MON */
+    const translateNames = [...new Set([...built.rawNames, ...(liveData ? liveData.rawEvents : [])])]
+      .filter((n) => n && !TEAM_FIX[n]);
+    if (translateNames.length || liveData) {
+      const translated = translateNames.length ? await translateAll(translateNames) : [];
       const map = new Map(translateNames.map((n, i) => [n, translated[i]]));
+      Object.keys(TEAM_FIX).forEach((n) => map.set(n, TEAM_FIX[n]));
       Object.keys(built.teams).forEach((id) => {
         const t = built.teams[id];
         if (map.has(t.name)) t.name = map.get(t.name);
@@ -351,10 +387,10 @@
 
     const featured = news.slice(0, 5).map((n, i) => ({ newsId: n.id, label: n.category, item: n }));
     const reels = news.slice(0, 8).map((n, i) => ({
-      id: "lr" + i, title: n.title, image: n.image, date: n.date, time: n.time, views: (8 + i * 7) + "k"
+      id: "lr" + i, newsId: n.id, title: n.title, image: n.image, date: n.date, time: n.time, views: ""
     }));
     const media = news.slice(8, 18).map((n, i) => ({
-      id: "lm" + i, type: i % 3 === 0 ? "video" : "image", title: n.title, image: n.image, duration: "02:" + String(10 + i).padStart(2, "0")
+      id: "lm" + i, newsId: n.id, type: i % 3 === 0 ? "video" : "image", title: n.title, image: n.image, duration: ""
     }));
     const upcoming = built.matches.today.filter((m) => m.status === "upcoming").slice(0, 3).concat(
       built.matches.tomorrow.filter((m) => m.status === "upcoming").slice(0, 2)
@@ -391,8 +427,9 @@
         as: liveData.as,
         minute: liveData.minute,
         iso: liveData.iso,
+        status: "live",
         events: liveData.events
-      } : base.live,
+      } : null,
       nav: base.nav,
       socials: base.socials,
       footerCols: base.footerCols,
@@ -429,14 +466,53 @@
     return { items: top, broadcasts: broadcasts };
   }
 
+  /* ---------- تفاصيل مباراة واحدة: أحداث + إحصائيات + تشكيلات ----------
+     scoreboard لا يعطي كل التفاصيل؛ summary هو المصدر الأغنى one event. */
+  async function summary(leagueKey, eventId) {
+    if (!leagueKey || !eventId) throw new Error("no-match");
+    const j = await fetchJSONRetry(SITE + leagueKey + "/summary?event=" + encodeURIComponent(eventId));
+    const boxTeams = (j.boxscore && j.boxscore.teams) || [];
+    const details = j.keyEvents || j.details || [];
+    const rosters = j.rosters || [];
+    const translated = details.length
+      ? await translateAll(details.map((d) => [d.type && d.type.text, d.shortText, d.text].filter(Boolean).join(" — ")).slice(0, 40))
+      : [];
+    const lineups = rosters.map((r) => ({
+      teamId: String((r.team && r.team.id) || ""),
+      teamName: (r.team && (r.team.displayName || r.team.name)) || "",
+      homeAway: r.homeAway || "",
+      formation: r.formation || "",
+      players: (r.roster || []).map((p) => ({
+        name: (p.athlete && (p.athlete.displayName || p.athlete.fullName)) || "لاعب",
+        pos: (p.position && (p.position.abbreviation || p.position.displayName)) || "",
+        jersey: p.jersey || "",
+        starter: Boolean(p.starter)
+      }))
+    }));
+    return {
+      details: details,
+      detailTexts: translated,
+      statistics: boxTeams.map((t) => ({
+        teamId: String((t.team && t.team.id) || ""),
+        teamName: (t.team && (t.team.displayName || t.team.name)) || "",
+        stats: t.statistics || []
+      })),
+      lineups: lineups,
+      lineupAvailable: lineups.some((l) => l.players.length > 0),
+      broadcasts: [...new Set((j.broadcasts || [])
+        .map((b) => (b.media && (b.media.name || b.media.shortName)) || "")
+        .filter(Boolean))]
+    };
+  }
+
   /* ---------- ترتيب وهدافين حسب البطولة ---------- */
   async function egyptStats() {
     const y = new Date().getFullYear();
-    const seasons = [y + "-" + (y + 1), (y - 1) + "-" + y];
+    const seasons = [y + "-" + (y + 1), (y - 1) + "-" + y, (y + 1) + "-" + (y + 2)];
     let rows = [];
     for (const season of seasons) {
       try {
-        const j = await fetchJSON("https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4829&s=" + season);
+        const j = await fetchJSONRetry("https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4829&s=" + season, 3);
         if (j.table && j.table.length) {
           rows = j.table.slice(0, 14).map((r, i) => ({
             pos: Number(r.intRank || i + 1),
@@ -445,7 +521,7 @@
             c1: "#0f766e", c2: "#ffffff",
             pts: Number(r.intPoints || 0), p: Number(r.intPlayed || 0),
             w: Number(r.intWin || 0), d: Number(r.intDraw || 0), l: Number(r.intLoss || 0)
-          }));
+          })).sort((a, b) => a.pos - b.pos);
           break;
         }
       } catch (_) {}
@@ -455,13 +531,14 @@
     return {
       table: rows,
       scorers: [],
-      note: "الهدافون غير متاحين من مصدر TheSportsDB المجاني — الترتيب من المصدر الرسمي المفتوح"
+      note: "الترتيب من TheSportsDB (مفتاح مجاني). قائمة الهدافين غير متوفرة في هذه الواجهة المجانية، لذلك لا نعرض أرقاماً مختلقة."
     };
   }
 
   async function statsFor(leagueKey) {
     const key = STATS_LEAGUES.some((l) => l.key === leagueKey) ? leagueKey : "eng.1";
-    if (statsCache.has(key)) return statsCache.get(key);
+    const hit = statsCache.get(key);
+    if (hit && Date.now() - hit.at < STATS_TTL) return hit.data;
     let result;
     if (key === "egy") {
       result = await egyptStats();
@@ -479,12 +556,12 @@
       }
       result = await buildStats(standings, leaders || {}, {}, new Map());
     }
-    statsCache.set(key, result);
+    statsCache.set(key, { at: Date.now(), data: result });
     return result;
   }
 
   window.KORA_LIVE = {
-    load: load, leagues: LEAGUES, commentary: commentary, translate: translateAll,
+    load: load, leagues: LEAGUES, commentary: commentary, summary: summary, translate: translateAll,
     stats: statsFor, statsLeagues: STATS_LEAGUES
   };
 })();

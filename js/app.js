@@ -1574,6 +1574,21 @@
     if (modalFocusTimer) clearInterval(modalFocusTimer);
     modalFocusTimer = null;
   }
+  function focusModal() {
+    const modal = modalRoot.querySelector(".modal");
+    if (!modal) return;
+    /* زر الإغلاق عنصر أصلي قابل للتركيز دائماً، حتى لو لم يكن الحاوية جاهزة بعد */
+    const target = modal.querySelector('[data-action="modal-close"]') || modal;
+    const put = () => { try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (_) {} } };
+    put();
+    requestAnimationFrame(put);
+  }
+  /* إذا أعاد المتصفح التركيز إلى البطاقة بعد النقر، نُعيده فوراً إلى النافذة */
+  document.addEventListener("focusin", (e) => {
+    if (!modalRoot.classList.contains("open")) return;
+    if (modalRoot.contains(e.target)) return;
+    focusModal();
+  });
   function openModal(html, title) {
     stopModalFocusTimer();
     modalReturnFocus = document.activeElement;
@@ -1581,12 +1596,10 @@
     modalRoot.classList.add("open");
     modalRoot.setAttribute("aria-hidden", "false");
     hardenInteractive(modalRoot);
-    const modal = modalRoot.querySelector(".modal");
-    modal.focus({ preventScroll: true });
-    /* بعض المتصفحات تُعيد التركيز إلى البطاقة بعد انتهاء معالج النقر */
+    focusModal();
     modalFocusTimer = setInterval(() => {
       if (!modalRoot.classList.contains("open")) { stopModalFocusTimer(); return; }
-      if (!modalRoot.contains(document.activeElement)) modal.focus({ preventScroll: true });
+      if (!modalRoot.contains(document.activeElement)) focusModal();
     }, 50);
     initStreamPlayer();
   }

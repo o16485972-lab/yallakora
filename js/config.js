@@ -52,8 +52,8 @@
       /* مثال راعٍ: { name:"شريك الموقع", url:"https://...", logo:"https://..." } */
     },
 
-    /* ملخص ذكي اختياري عبر واجهة خارجية؛ فارغ = الملخص المحلي المبني على البيانات */
-    ai: { endpoint: "", model: "" },
+    /* ملخص ذكي اختياري عبر Worker؛ المفتاح مخفي كـ secret في Worker ولا يُكتب هنا */
+    ai: { endpoint: "https://yallakora-push.yallakora.workers.dev/aiBrief", model: "gpt-4o-mini" },
 
     /* لوحة التحكم المحلية مخفية في النسخة العامة. فعّلها محلياً فقط عند الحاجة. */
     admin: { enabled: false }

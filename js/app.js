@@ -1557,20 +1557,29 @@
 
   /* ---------- modal ---------- */
   let modalReturnFocus = null;
+  let modalFocusTimer = null;
+  function stopModalFocusTimer() {
+    if (modalFocusTimer) clearInterval(modalFocusTimer);
+    modalFocusTimer = null;
+  }
   function openModal(html, title) {
+    stopModalFocusTimer();
     modalReturnFocus = document.activeElement;
     modalRoot.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><div class="modal-head"><h3 id="modalTitle">${esc(title || "التفاصيل")}</h3><button data-action="modal-close" aria-label="إغلاق">✕</button></div><div class="modal-body">${html}</div></div>`;
     modalRoot.classList.add("open");
     modalRoot.setAttribute("aria-hidden", "false");
     hardenInteractive(modalRoot);
-    /* بعد انتهاء الفعل الافتراضي للنقر، أعيد التركيز داخل النافذة */
-    setTimeout(() => {
-      const modal = modalRoot.querySelector(".modal");
-      if (modal && modalRoot.classList.contains("open")) modal.focus({ preventScroll: true });
+    const modal = modalRoot.querySelector(".modal");
+    modal.focus({ preventScroll: true });
+    /* بعض المتصفحات تُعيد التركيز إلى البطاقة بعد انتهاء معالج النقر */
+    modalFocusTimer = setInterval(() => {
+      if (!modalRoot.classList.contains("open")) { stopModalFocusTimer(); return; }
+      if (!modalRoot.contains(document.activeElement)) modal.focus({ preventScroll: true });
     }, 50);
     initStreamPlayer();
   }
   function closeModal() {
+    stopModalFocusTimer();
     modalRoot.classList.remove("open");
     modalRoot.setAttribute("aria-hidden", "true");
     if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();

@@ -978,20 +978,21 @@
     }
   }
 
-  async function fillEgyptHome() {
+  function fillEgyptHome() {
     const box = document.getElementById("egyHomeBox");
     if (!box) return;
-    try {
-      const data = await loadEgyptData();
-      const next = data.upcoming[0];
-      const last = data.results[0];
-      const pick = next || last;
-      if (!pick) { box.innerHTML = `<p class="modal-note">لا توجد مباريات متاحة حالياً.</p>`; return; }
-      box.innerHTML = egyMatchCard(data, pick, !next) +
-        `<a class="load-more" href="#/egypt" style="margin-top:10px">كل مباريات الدوري المصري ←</a>`;
-    } catch (_) {
-      box.innerHTML = `<p class="modal-note">تعذر جلب بيانات الدوري المصري حالياً.</p>`;
+    /* لا نجلب TheSportsDB من الرئيسية؛ الصفحة وحدها تطلب البيانات عند زيارتها */
+    const cached = store.get("egy_v2", null);
+    const data = cached && Date.now() - cached.at < 6 * 3600e3 ? cached.data : null;
+    const link = `<a class="load-more" href="#/egypt" style="margin-top:10px">كل مباريات الدوري المصري ←</a>`;
+    if (!data) {
+      box.innerHTML = `<p class="modal-note">تابع مواعيد ونتائج الدوري المصري من صفحة الدوري.</p>` + link;
+      return;
     }
+    const next = data.upcoming && data.upcoming[0];
+    const last = data.results && data.results[0];
+    const pick = next || last;
+    box.innerHTML = (pick ? egyMatchCard(data, pick, !next) : `<p class="modal-note">لا توجد مباريات متاحة حالياً.</p>`) + link;
   }
 
   /* ================= صفحات الميزات الجديدة ================= */

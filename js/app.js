@@ -500,6 +500,14 @@
     .replace(/[أإآا]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
     .replace(/[^a-z0-9\u0600-\u06FF\s]/g, " ")
     .replace(/\s+/g, " ").trim();
+  /* مرادفات إنجليزية شائعة حتى لا يفشل البحث باسم لاعب أو فريق مكتوب بالإنجليزية */
+  const SEARCH_ALIASES = [
+    ["salah", "صلاح"], ["mohamed salah", "صلاح"], ["liverpool", "ليفربول"],
+    ["al ahly", "الأهلي"], ["ahly", "الأهلي"], ["pyramids", "بيراميدز"],
+    ["tottenham", "توتنهام"], ["real madrid", "ريال مدريد"], ["barcelona", "برشلونة"],
+    ["manchester united", "مانشستر يونايتد"], ["man united", "مانشستر يونايتد"],
+    ["al hilal", "الهلال"], ["al nasr", "النصر"]
+  ];
 
   function renderSearchResults(q) {
     const box = document.getElementById("searchResults");
@@ -508,20 +516,23 @@
       box.innerHTML = `<div class="search-empty">اكتب كلمة للبحث في الأخبار والفرق والمباريات</div>`;
       return;
     }
+    const extra = SEARCH_ALIASES.filter(([en]) => normAr(en).includes(term)).map(([, ar]) => normAr(ar));
+    const terms = [term, ...extra];
+    const hit = (s) => { const n = normAr(s); return terms.some((x) => n.includes(x)); };
     const nameOf = (id) => ((D.teams || {})[id] || (SEED_TEAMS || {})[id] || {}).name || "فريق";
     const allNews = [...(D.news || []), ...SEED_NEWS.filter((s) => !(D.news || []).some((n) => n.id === s.id))];
-    const newsText = (n) => normAr([n.title, n.category, n.excerpt, n.body].join(" "));
-    const newsRes = allNews.filter((n) => newsText(n).includes(term)).slice(0, 10);
+    const newsText = (n) => [n.title, n.category, n.excerpt, n.body].join(" ");
+    const newsRes = allNews.filter((n) => hit(newsText(n))).slice(0, 10);
     const teamMap = Object.assign({}, SEED_TEAMS, D.teams || {});
-    const teamRes = Object.entries(teamMap).filter(([, t]) => normAr(t.name).includes(term)).slice(0, 8);
+    const teamRes = Object.entries(teamMap).filter(([, t]) => hit(t.name)).slice(0, 8);
     const matchRes = ["yesterday", "today", "tomorrow"]
       .flatMap((d) => ((D.matches || {})[d] || []))
-      .filter((m) => normAr(nameOf(m.home) + " " + nameOf(m.away) + " " + (m.league || "")).includes(term))
+      .filter((m) => hit(nameOf(m.home) + " " + nameOf(m.away) + " " + (m.league || "")))
       .slice(0, 5);
     const egy = state.egyptData;
     const egyNames = egy ? [...new Set([...(egy.upcoming || []), ...(egy.results || [])]
       .flatMap((e) => [e.strHomeTeam, e.strAwayTeam]).filter(Boolean)
-      .map((raw) => [raw, egyTeamName(egy, raw)]))].filter(([raw, ar]) => normAr(raw + " " + ar).includes(term)).slice(0, 6) : [];
+      .map((raw) => [raw, egyTeamName(egy, raw)]))].filter(([raw, ar]) => hit(raw + " " + ar)).slice(0, 6) : [];
     const html = [];
     if (newsRes.length) {
       html.push(`<div style="padding:6px 10px;font-size:11px;font-weight:800;color:var(--muted)">الأخبار</div>`);

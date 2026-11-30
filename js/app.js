@@ -1041,7 +1041,7 @@
   async function loadAiBrief(facts, force = false) {
     const box = document.getElementById("aiSummary");
     if (!box) return null;
-    const key = "brief_ai_" + briefCacheKey(facts);
+    const key = "brief_ai_v2_" + briefCacheKey(facts);
     const cached = store.get(key, null);
     if (cached && !force) {
       box.innerHTML = aiBriefHTML(cached);
@@ -1063,8 +1063,8 @@
       const j = await r.json();
       const text = j.summary || j.text || (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
       if (!text) throw new Error(j.error || "no summary");
-      const result = { text: String(text), fallback: Boolean(j.fallback), at: Date.now() };
-      store.set(key, result);
+      const result = { text: String(text), fallback: Boolean(j.fallback), engine: j.engine || "", at: Date.now() };
+      if (!result.fallback) store.set(key, result);
       box.innerHTML = aiBriefHTML(result);
       return result;
     } catch (err) {

@@ -52,8 +52,9 @@
       /* مثال راعٍ: { name:"شريك الموقع", url:"https://...", logo:"https://..." } */
     },
 
-    /* ملخص ذكي اختياري عبر Worker؛ المفتاح مخفي كـ secret في Worker ولا يُكتب هنا */
-    ai: { endpoint: "https://yallakora-push.yallakora.workers.dev/aiBrief", model: "gpt-4o-mini" },
+    /* ملخص ذكي اختياري عبر Cloudflare Workers AI — مجاني بالكامل وبلا مفاتيح أو رصيد.
+       يعمل داخل Worker مستقل (yallakora-ai) ويستخدم binding باسم AI. */
+    ai: { endpoint: "https://yallakora-ai.yallakora.workers.dev/aiBrief", model: "@cf/meta/llama-3.1-8b-instruct-fast" },
 
     /* لوحة التحكم المحلية مخفية في النسخة العامة. فعّلها محلياً فقط عند الحاجة. */
     admin: { enabled: false }

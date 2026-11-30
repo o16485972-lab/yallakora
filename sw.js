@@ -21,13 +21,13 @@ if (FCM_SENDER) {
 /* Cloudflare Worker للإشعارات في الخلفية — يُمرَّر في رابط التسجيل */
 const WORKER_URL = FCM_Q.get("worker") || "";
 
-const CACHE = "kora-v45";
+const CACHE = "kora-v46";
 const SHELL = [
   "./", "./index.html", "./manifest.json", "./icon.svg",
   "./favicon.ico", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
-  "./css/styles.css?v=19", "./js/config.js?v=7", "./js/data.js?v=6",
+  "./css/styles.css?v=19", "./js/config.js?v=8", "./js/data.js?v=6",
   "./js/streams.js", "./js/sources.js?v=4", "./js/live.js?v=6",
-  "./js/enrich.js?v=7", "./js/app.js?v=45"
+  "./js/enrich.js?v=7", "./js/app.js?v=46"
 ];
 
 self.addEventListener("install", (e) => {

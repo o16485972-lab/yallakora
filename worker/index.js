@@ -4,7 +4,7 @@
    /register  تسجيل اشتراك Web Push (بدون Firebase)
    /feed      الرسائل الجديدة للـ Service Worker
    /push      إرسال يدوي (محمي بـ x-kora-secret اختياري)
-   /aiBrief   ملخص عربي (OpenAI اختياري + fallback محلي)
+   /aiBrief   تمرير إلى Worker مجاني (Cloudflare Workers AI) + fallback محلي
    scheduled  تنبيه بدء المباريات من ESPN كل 5 دقائق
    ============================================================ */
 "use strict";
@@ -170,28 +170,20 @@ export default {
         const b = await request.json();
         const input = String(b.input || "");
         if (!input) return json({ error: "input required" }, 400);
-        if (!env.OPENAI_API_KEY) {
-          return json({ summary: "ملخص تلقائي: " + input.split("\n").filter(Boolean).slice(0, 2).join(" "), fallback: true });
-        }
+        /* الملخص الذكي أصبح مجانياً بالكامل عبر Worker مستقل يستخدم Cloudflare Workers AI.
+           لا مفاتيح ولا رصيد مدفوع؛ OpenAI أُلغي نهائياً. */
         try {
-          const r = await fetch("https://api.openai.com/v1/chat/completions", {
+          const aiUrl = env.KORA_AI_URL || "https://yallakora-ai.yallakora.workers.dev/aiBrief";
+          const r = await fetch(aiUrl, {
             method: "POST",
-            headers: { "content-type": "application/json", authorization: "Bearer " + env.OPENAI_API_KEY },
-            body: JSON.stringify({
-              model: b.model || env.OPENAI_MODEL || "gpt-4o-mini",
-              messages: [
-                { role: "system", content: "أنت محرر رياضي عربي. لخّص البيانات التالية في فقرة عربية موجزة وحيادية دون اختراع معلومات." },
-                { role: "user", content: input }
-              ],
-              max_tokens: 220
-            })
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ input })
           });
           const j = await r.json();
-          const summary = j.choices?.[0]?.message?.content;
-          if (!summary) throw new Error(j.error?.message || "no summary");
-          return json({ summary, fallback: false });
+          if (!j.summary) throw new Error(j.error || "no summary");
+          return json({ summary: j.summary, fallback: Boolean(j.fallback), engine: j.engine || "" });
         } catch (err) {
-          return json({ summary: "ملخص تلقائي: " + input.split("\n").filter(Boolean).slice(0, 2).join(" "), fallback: true });
+          return json({ summary: "ملخص تلقائي: " + input.split("\n").filter(Boolean).slice(0, 2).join(" "), fallback: true, engine: "local" });
         }
       }
 

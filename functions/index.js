@@ -4,7 +4,7 @@
    registerToken : يستقبل رمز جهاز FCM من الموقع ويحفظه في Firestore
    sendPush      : إرسال يدوي (محمي بـ KORA_PUSH_SECRET)
    kickoffCron   : كل 5 دقائق يراقب ESPN ويرسل تنبيه قبل المباريات
-   aiBrief       : ملخص عربي عبر OpenAI، أو ملخص محلي إذا لم يوجد مفتاح
+   aiBrief       : يمرّر إلى Worker مجاني (Cloudflare Workers AI)، أو ملخص محلي عند التعذّر
    ============================================================ */
 "use strict";
 
@@ -166,28 +166,17 @@ exports.aiBrief = onRequest(async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ error: "POST only" }); return; }
   const input = String((req.body && req.body.input) || "");
   if (!input) { res.status(400).json({ error: "input required" }); return; }
-  const key = process.env.OPENAI_API_KEY || "";
-  if (!key) {
-    res.json({ summary: "ملخص تلقائي: " + input.split("\n").filter(Boolean).slice(0, 2).join(" "), fallback: true });
-    return;
-  }
+  /* لا OpenAI: نمرّر الطلب إلى Worker مجاني يستخدم Cloudflare Workers AI. */
   try {
-    const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    const aiUrl = process.env.KORA_AI_URL || "https://yallakora-ai.yallakora.workers.dev/aiBrief";
+    const r = await fetch(aiUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-      body: JSON.stringify({
-        model: (req.body && req.body.model) || process.env.OPENAI_MODEL || "gpt-4o-mini",
-        messages: [
-          { role: "system", content: "أنت محرر رياضي عربي. لخّص البيانات التالية في فقرة عربية موجزة وحيادية دون اختراع معلومات." },
-          { role: "user", content: input }
-        ],
-        max_tokens: 220
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input })
     });
     const j = await r.json();
-    const summary = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    if (!summary) throw new Error(j.error?.message || "no summary");
-    res.json({ summary, fallback: false });
+    if (!j.summary) throw new Error(j.error || "no summary");
+    res.json({ summary: j.summary, fallback: Boolean(j.fallback), engine: j.engine || "" });
   } catch (err) {
     console.error("aiBrief", err);
     res.json({ summary: "ملخص تلقائي: " + input.split("\n").filter(Boolean).slice(0, 2).join(" "), fallback: true });

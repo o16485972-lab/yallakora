@@ -1,0 +1,24 @@
+{
+  "name": "PHAROKORA | فاروكورا — أخبار ومباريات ونتائج كرة القدم",
+  "short_name": "PHAROKORA",
+  "description": "منصة رياضية عربية مستقلة: أخبار، نتائج حية، تغطية نصية دقيقة بدقيقة، دوريات ومصادر رسمية. بدون إعلانات حالياً.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a101c",
+  "theme_color": "#0a101c",
+  "categories": ["sports", "news"],
+  "shortcuts": [
+    { "name": "مباريات اليوم", "short_name": "المباريات", "url": "./#/matches" },
+    { "name": "الأخبار", "short_name": "الأخبار", "url": "./#/news" },
+    { "name": "الدوري المصري", "short_name": "المصري", "url": "./#/egypt" },
+    { "name": "الدوريات", "short_name": "الدوريات", "url": "./#/leagues" }
+  ],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

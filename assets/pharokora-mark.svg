@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t d">
+<title id="t">PHAROKORA — شعار فرعوني بكرة القدم</title>
+<desc id="d">عين حورس بسيطة بؤبؤها كرة قدم داخل إطار خرطوش فرعوني على خلفية كحلية داكنة.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f172a"/><stop offset="1" stop-color="#162238"/></linearGradient>
+  <linearGradient id="au" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4cf7a"/><stop offset=".55" stop-color="#d4a24a"/><stop offset="1" stop-color="#a86f22"/></linearGradient>
+  <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5eead4"/><stop offset="1" stop-color="#1f8f8a"/></linearGradient>
+</defs>
+<!-- خلفية + إطار خرطوش مبسّط (لا نسخ لأي رمز محمي) -->
+<rect width="512" height="512" rx="108" fill="url(#bg)"/>
+<rect x="82" y="82" width="348" height="348" rx="94" fill="none" stroke="url(#au)" stroke-width="8" opacity=".9"/>
+<path d="M256 66v34M256 412v34" stroke="url(#au)" stroke-width="9" stroke-linecap="round"/>
+<!-- عين حورس هندسية أصلية: خط علوي + قوس سفلي + ذيل -->
+<path d="M120 248c52-62 104-92 176-92 70 0 96 52 96 92-34 56-92 80-176 80-56 0-82-34-96-80z" fill="#0f172a" stroke="url(#au)" stroke-width="12" stroke-linejoin="round"/>
+<path d="M120 248c52-62 104-92 176-92" fill="none" stroke="#f4cf7a" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+<path d="M296 328l22 78 28-10-12-62" fill="none" stroke="url(#au)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- بؤبؤ = كرة قدم مبسّطة بلون نيلي -->
+<circle cx="270" cy="242" r="62" fill="url(#teal)" stroke="#f4cf7a" stroke-width="7"/>
+<path d="M270 207l25 18-9 30h-32l-9-30 25-18z" fill="#0f172a" opacity=".92"/>
+<path d="M218 225l23 16-7 24-22 2a58 58 0 016-42zM322 225l-23 16 7 24 22 2a58 58 0 00-6-42z" fill="#0f172a" opacity=".92"/>
+</svg>

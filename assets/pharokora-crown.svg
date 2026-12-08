@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img" aria-labelledby="t d">
+<title id="t">PHAROKORA — تاج فرعوني وكرة</title>
+<desc id="d">شعار كلمة PHAROKORA بخط عصري مع تاج نمس فرعوني مبسّط وكرة قدم تركوازية.</desc>
+<defs>
+  <linearGradient id="au" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6d78d"/><stop offset=".5" stop-color="#d4a24a"/><stop offset="1" stop-color="#a86f22"/></linearGradient>
+  <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5eead4"/><stop offset="1" stop-color="#1f8f8a"/></linearGradient>
+</defs>
+<!-- تاج نمس مبسّط: خطوط هندسية فقط، بلا رموز دينية أو سياسية -->
+<g transform="translate(12 16)" fill="none" stroke="url(#au)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M18 122l22-76 40 30 34-54 34 54 40-30 22 76z"/>
+  <path d="M40 46l-18-32 42 14M198 46l18-32-42 14"/>
+  <path d="M62 70l8 44M112 58v58M162 70l-8 44" opacity=".75"/>
+</g>
+<!-- كرة صغيرة داخل التاج -->
+<circle cx="125" cy="101" r="24" fill="url(#teal)" stroke="#f4cf7a" stroke-width="3"/>
+<path d="M125 86l10 7-4 12h-12l-4-12 10-7z" fill="#0f172a" opacity=".9"/>
+<!-- الكلمة: نظام خط محلي؛ لا تبعية لخط خارجي في SVG -->
+<text x="258" y="122" font-family="Arial, sans-serif" font-size="74" font-weight="900" letter-spacing="-2" fill="#e8edf6">PHARO<tspan fill="url(#au)">KORA</tspan></text>
+<path d="M258 146h318" stroke="url(#au)" stroke-width="4" stroke-linecap="round"/>
+</svg>

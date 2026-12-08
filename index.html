@@ -1,0 +1,198 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a101c" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="application-name" content="PHAROKORA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="PHAROKORA" />
+  <meta name="description" content="بوابة كرة قدم عربية: مباريات اليوم والنتائج المباشرة والأخبار والإحصاءات من مصادر موثوقة." />
+  <meta name="keywords" content="فاروقورا, PHAROKORA, كرة قدم, مباريات اليوم, نتائج مباشرة, أخبار كرة القدم, الدوري المصري" />
+  <meta name="robots" content="index,follow" />
+  <meta name="author" content="PHAROKORA" />
+  <meta property="og:site_name" content="PHAROKORA" />
+  <meta property="og:locale" content="ar_AR" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PHAROKORA | مباريات وأخبار ونتائج كرة القدم" />
+  <meta property="og:description" content="مباريات اليوم والنتائج المباشرة والأخبار والإحصاءات من مصادر موثوقة." />
+  <meta property="og:image" content="https://pharokora.mooo.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="PHAROKORA - مباريات وأخبار كرة القدم" />
+  <meta property="og:url" content="https://pharokora.mooo.com/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PHAROKORA | مباريات وأخبار ونتائج كرة القدم" />
+  <meta name="twitter:description" content="مباريات اليوم والنتائج المباشرة وأخبار كرة القدم من مصادر موثوقة." />
+  <meta name="twitter:image" content="https://pharokora.mooo.com/og-image.png" />
+  <meta name="twitter:image:alt" content="PHAROKORA - مباريات وأخبار كرة القدم" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' https:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
+  <link rel="canonical" href="https://pharokora.mooo.com/" />
+  <script>
+    /* ثبّت الأصول على نفس الأصل: الدومين المخصص يجب ألا يحمّل ملفات قديمة */
+    (function () {
+      var origin = location.origin;
+      function set(sel, attr, val) { var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); }
+      set('meta[property="og:image"]', "content", origin + "/og-image.png");
+      set('meta[name="twitter:image"]', "content", origin + "/og-image.png");
+      set('meta[property="og:url"]', "content", origin + "/");
+      var canonHash = location.hash && location.hash !== "#/" ? location.hash : "";
+      set('link[rel="canonical"]', "href", origin + location.pathname + canonHash);
+      try {
+        var ld = document.querySelector('script[type="application/ld+json"]');
+        var data = JSON.parse(ld.textContent);
+        data.url = origin + "/";
+        if (data.publisher) data.publisher.url = origin + "/";
+        ld.textContent = JSON.stringify(data);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebSite","name":"PHAROKORA","url":"https://pharokora.mooo.com/","inLanguage":"ar","description":"بوابة كرة قدم عربية: مباريات وأخبار ونتائج وإحصاءات من مصادر موثوقة.","publisher":{"@type":"Organization","name":"PHAROKORA","url":"https://pharokora.mooo.com/"}}
+  </script>
+  <title>PHAROKORA | أخبار ومباريات ونتائج كرة القدم</title>
+  <link rel="preconnect" href="https://site.api.espn.com" crossorigin />
+  <link rel="preconnect" href="https://www.thesportsdb.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=26" />
+</head>
+<body>
+  <a class="skip-link" href="#view">تخطي إلى المحتوى الرئيسي</a>
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="siteHeader">
+    <div class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-date"><span id="todayDate"></span><span class="data-status" id="dataStatus" data-action="refresh-live" title="اضغط لتحديث البيانات" role="button" tabindex="0"></span></div>
+        <div class="topbar-actions">
+          <a href="#/advertise" class="ad-link">أعلن معنا</a>
+          <span class="topbar-sep"></span>
+          <div class="socials" id="topSocials"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-main">
+      <div class="container header-inner">
+        <button class="icon-btn burger" id="burgerBtn" aria-label="فتح القائمة" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+
+        <a href="#/" class="brand" aria-label="PHAROKORA - الرئيسية">
+          <span class="brand-ball" aria-hidden="true"><img src="assets/pharokora-mark.svg" alt="" width="34" height="34"></span>
+          <span class="brand-text">PHARO<b>KORA</b></span>
+        </a>
+
+        <div class="header-tools">
+          <button class="icon-btn search-btn" id="searchBtn" aria-label="بحث">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          </button>
+          <button class="icon-btn theme-btn" id="themeBtn" data-action="theme-toggle" aria-label="تبديل المظهر" title="تبديل الوضع الداكن/الفاتح">☀</button>
+          <button class="icon-btn" id="notifyBtn" data-action="open-settings" aria-label="التنبيهات والإعدادات" title="التنبيهات والإعدادات">🔔</button>
+          <a href="#/settings" class="city-pill" id="cityPill" title="اختيار المدينة والمناخ">📍 اختر مدينتك</a>
+          <a href="#/matches" class="live-pill"><span class="live-dot"></span> مباشر</a>
+        </div>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="التنقل الرئيسي">
+      <div class="container nav-inner" id="mainNav"></div>
+    </nav>
+    <div class="container league-tabs" id="leagueTabs" aria-label="روابط الدوريات"></div>
+
+    <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true"></div>
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+  </header>
+
+  <!-- ============ SCORE TICKER ============ -->
+  <div class="score-ticker" id="scoreTicker" aria-label="شريط نتائج المباريات"></div>
+
+  <!-- ============ MAIN VIEW ============ -->
+  <main id="view" class="container" tabindex="-1"></main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="#/" class="brand footer-logo">
+            <span class="brand-ball" aria-hidden="true"><img src="assets/pharokora-mark.svg" alt="" width="30" height="30"></span>
+            <span class="brand-text">PHARO<b>KORA</b></span>
+          </a>
+          <p>بوابة كرة قدم عربية — مباريات، نتائج مباشرة، أخبار، وإحصاءات من مصادر موثوقة.</p>
+          <div class="socials" id="footerSocials"></div>
+        </div>
+        <div class="footer-cols" id="footerCols"></div>
+      </div>
+      <div class="app-banner">
+        <div class="app-icon" aria-hidden="true">?</div>
+        <div class="app-copy">
+          <h3>حمّل PHAROKORA على جوالك</h3>
+          <p>تابع المباريات والأخبار والتنبيهات في أي وقت.</p>
+        </div>
+        <div class="app-badges">
+          <a href="#/app" class="store-badge"><span>📲</span><small>تثبيت سريع</small><b>التطبيق على جهازك</b></a>
+          <a href="#/settings" class="store-badge"><span>⚙️</span><small>اضبط</small><b>الإعدادات</b></a>
+        </div>
+      </div>
+      <div class="notify-bar">
+        <div>
+          <h4>النشرة</h4>
+          <p>اشترك لتصلك أخبار PHAROKORA</p>
+        </div>
+        <form id="notifyForm" class="notify-form">
+          <input type="email" id="notifyEmail" placeholder="بريدك الإلكتروني" required aria-label="البريد الإلكتروني" />
+          <button type="submit">اشترك</button>
+        </form>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="copyYear"></span> PHAROKORA</span>
+        <div class="footer-legal">
+          <a href="#/about">من نحن</a>
+          <a href="#/contact">تواصل معنا</a>
+          <a href="#/policy">السياسة</a>
+          <a href="#/sources">المصادر</a>
+          <a href="#/broadcasters">القنوات الناقلة</a>
+          <a href="#/settings">الإعدادات</a>
+          <a href="#/profile">ملفي</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ OVERLAYS ============ -->
+  <div class="search-overlay" id="searchOverlay" aria-hidden="true">
+    <div class="search-box">
+      <div class="search-field">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="search" id="searchInput" placeholder="ابحث عن فريق أو لاعب أو مباراة..." autocomplete="off" />
+        <button id="searchClose" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modalRoot" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="js/config.js?v=10"></script>
+  <script defer src="js/data.js?v=7"></script>
+  <script defer src="js/streams.js"></script>
+  <script defer src="js/sources.js?v=4"></script>
+  <script defer src="js/live.js?v=10"></script>
+  <script defer src="js/enrich.js?v=7"></script>
+  <script defer src="js/app.js?v=53"></script>
+  <script defer src="js/assistant.js?v=1"></script>
+</body>
+</html>
+
+

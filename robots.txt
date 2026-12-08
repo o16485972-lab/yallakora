@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /worker/
+Disallow: /functions/
+Disallow: /kora-next/
+Disallow: /404.html
+
+Sitemap: https://pharokora.mooo.com/sitemap.xml
